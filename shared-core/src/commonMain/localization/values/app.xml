@@ -1,0 +1,23 @@
+<resources>
+    <string name="home">Home</string>
+    <string name="following">Following</string>
+    <string name="trending">Trending</string>
+    <string name="daily">Daily</string>
+    <string name="history">History</string>
+    <string name="collections">Saved</string>
+    <string name="account">Me</string>
+    <string name="content_section">Content</string>
+    <string name="library_section">Library</string>
+    <string name="account_settings">Account and settings</string>
+    <string name="search">Search</string>
+    <string name="notifications">Notifications</string>
+    <string name="video_unknown_type">Cannot open this video: unknown content type</string>
+    <string name="link_no_app">No app is available to open this link</string>
+    <string name="unsupported_link">Unsupported link</string>
+    <string name="session_expired">Session expired</string>
+    <string name="session_sign_in_again">Sign in again to continue using all features.</string>
+    <string name="sign_in_again">Sign in again</string>
+    <string name="cancel">Cancel</string>
+    <string name="reading_width_sample">Saved content worth reading again</string>
+    <string name="install_bridge">Install request bridge</string>
+</resources>

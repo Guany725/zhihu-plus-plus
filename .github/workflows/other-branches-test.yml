@@ -13,23 +13,13 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
-          java-version: '17'
+          java-version: '25'
           cache: gradle
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
       - name: Build optimized Lite Release
-        env:
-          signingKey: ${{ secrets.ANDROID_SIGNING_KEY }}
-          keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          CI_BUILD_MINIFY: 'true'
-        run: |
-          if [ -z "$signingKey" ]; then
-            unset signingKey keyAlias keyStorePassword keyPassword
-          fi
-          bash ./gradlew :app:assembleLiteRelease
+        run: bash ./gradlew :app:assembleLiteRelease --max-workers=2
       - uses: actions/upload-artifact@v4
         with:
           name: Lite Release

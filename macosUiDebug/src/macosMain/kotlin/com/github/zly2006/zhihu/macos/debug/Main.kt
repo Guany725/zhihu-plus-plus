@@ -23,6 +23,7 @@
 
 package com.github.zly2006.zhihu.macos.debug
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -53,13 +54,18 @@ import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.github.zly2006.zhihu.account.LoginScreen
+import com.github.zly2006.zhihu.account.createNativeAccountStore
 import com.github.zly2006.zhihu.data.BACKGROUND_UI_DEBUG_DATA_HOME_ENV
 import com.github.zly2006.zhihu.data.macosBackgroundUiDebugDataDirectoryPath
-import com.github.zly2006.zhihu.platform.MacosUserMessageHost
+import com.github.zly2006.zhihu.i18n.APP_LANGUAGE_KEY
 import com.github.zly2006.zhihu.platform.UserMessageDuration
-import com.github.zly2006.zhihu.platform.showMacosUserMessage
+import com.github.zly2006.zhihu.platform.applySavedAppLanguage
+import com.github.zly2006.zhihu.platform.platformSettingsStore
+import com.github.zly2006.zhihu.runtime.account.LocalZhihuAccountStore
+import com.github.zly2006.zhihu.runtime.platform.showMacosUserMessage
 import com.github.zly2006.zhihu.theme.ZhihuTheme
 import com.github.zly2006.zhihu.ui.MacosZhihuMain
+import com.github.zly2006.zhihu.ui.components.MacosUserMessageHost
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import kotlinx.serialization.json.Json
@@ -148,8 +154,12 @@ fun main(args: Array<String>) {
             "Cannot open the UI debug protocol stream"
         }
 
+        val settings = platformSettingsStore()
+        settings.putString(APP_LANGUAGE_KEY, "zh")
+        applySavedAppLanguage(settings)
         val uiTest = SkikoComposeUiTest(width = 1280, height = 900)
         val backController = BackgroundBackController()
+        val accountStore = createNativeAccountStore()
         try {
             uiTest.runTest {
                 setContent {
@@ -160,19 +170,21 @@ fun main(args: Array<String>) {
                     SideEffect {
                         backController.connect(navigationEventDispatcherOwner)
                     }
-                    if (rootName == "login") {
-                        ZhihuTheme {
-                            MacosUserMessageHost {
-                                LoginScreen(
-                                    onLoginComplete = {},
-                                    onOpenTelemetrySettings = {},
-                                )
+                    CompositionLocalProvider(LocalZhihuAccountStore provides accountStore) {
+                        if (rootName == "login") {
+                            ZhihuTheme {
+                                MacosUserMessageHost {
+                                    LoginScreen(
+                                        onLoginComplete = {},
+                                        onOpenTelemetrySettings = {},
+                                    )
+                                }
                             }
-                        }
-                    } else {
-                        ZhihuTheme {
-                            MacosUserMessageHost {
-                                MacosZhihuMain()
+                        } else {
+                            ZhihuTheme {
+                                MacosUserMessageHost {
+                                    MacosZhihuMain()
+                                }
                             }
                         }
                     }
@@ -222,6 +234,7 @@ fun main(args: Array<String>) {
             }
         } finally {
             backController.close()
+            accountStore.close()
         }
     } finally {
         unsetenv(BACKGROUND_UI_DEBUG_DATA_HOME_ENV)
@@ -236,7 +249,7 @@ private fun SkikoComposeUiTest.execute(
     backController: BackgroundBackController,
 ): JsonElement =
     when (command.requiredString("op")) {
-        "state" ->
+        "state" -> {
             buildJsonObject {
                 put("protocol", PROTOCOL)
                 put("root", rootName)
@@ -248,7 +261,9 @@ private fun SkikoComposeUiTest.execute(
                 put("surfaceWidth", 1280)
                 put("surfaceHeight", 900)
             }
-        "dump" ->
+        }
+
+        "dump" -> {
             JsonPrimitive(
                 if ("selector" in command) {
                     interaction(command).printToString(command.integer("maxDepth", 40))
@@ -257,27 +272,34 @@ private fun SkikoComposeUiTest.execute(
                         .printToString(command.integer("maxDepth", 40))
                 },
             )
-        "list_clickables" ->
+        }
+
+        "list_clickables" -> {
             JsonPrimitive(
                 onAllNodes(
                     hasClickAction(),
                     useUnmergedTree = command.boolean("useUnmergedTree", true),
                 ).printToString(command.integer("maxDepth", 2)),
             )
+        }
+
         "click" -> {
             interaction(command).performSemanticsAction(SemanticsActions.OnClick)
             JsonNull
         }
+
         "dismiss" -> {
             interaction(command).performSemanticsAction(SemanticsActions.Dismiss)
             JsonNull
         }
+
         "input" -> {
             val target = interaction(command)
             if (command.boolean("clear", true)) target.performTextClearance()
             target.performTextInput(command.requiredString("text"))
             JsonNull
         }
+
         "scroll" -> {
             val direction = command.requiredString("direction")
             interaction(command).performTouchInput {
@@ -291,6 +313,7 @@ private fun SkikoComposeUiTest.execute(
             }
             JsonNull
         }
+
         "key" -> {
             val key = when (command.requiredString("key")) {
                 "escape" -> Key.Escape
@@ -318,11 +341,13 @@ private fun SkikoComposeUiTest.execute(
             }
             JsonNull
         }
+
         "back" -> {
             backController.back()
             waitForIdle()
             JsonNull
         }
+
         "show_message" -> {
             val duration = when (command["duration"]?.jsonPrimitive?.contentOrNull ?: "short") {
                 "short" -> UserMessageDuration.Short
@@ -333,6 +358,7 @@ private fun SkikoComposeUiTest.execute(
             waitForIdle()
             JsonNull
         }
+
         "wait" -> {
             val selector = command.selector()
             val exists = command.boolean("exists", true)
@@ -347,6 +373,7 @@ private fun SkikoComposeUiTest.execute(
             }
             JsonNull
         }
+
         "wait_clickables" -> {
             val minimumCount = command.integer("minimumCount", 1)
             val useUnmergedTree = command.boolean("useUnmergedTree", true)
@@ -365,6 +392,7 @@ private fun SkikoComposeUiTest.execute(
                     .size,
             )
         }
+
         "advance" -> {
             val milliseconds = command.long("milliseconds", 100L)
             require(milliseconds in 0L..60_000L) { "milliseconds must be between 0 and 60000" }
@@ -372,9 +400,18 @@ private fun SkikoComposeUiTest.execute(
             waitForIdle()
             JsonNull
         }
-        "screenshot" -> captureScreenshot(command.requiredString("file"))
-        "quit" -> JsonNull
-        else -> error("Unsupported operation: ${command.requiredString("op")}")
+
+        "screenshot" -> {
+            captureScreenshot(command.requiredString("file"))
+        }
+
+        "quit" -> {
+            JsonNull
+        }
+
+        else -> {
+            error("Unsupported operation: ${command.requiredString("op")}")
+        }
     }
 
 private class BackgroundBackController {
