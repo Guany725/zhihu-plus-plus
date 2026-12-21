@@ -38,10 +38,11 @@ import top.yukonga.miuix.kmp.blur.runtimeShaderEffect
 internal fun Modifier.appAppleGlassSurface(shape: Shape, containerColor: Color, isDark: Boolean): Modifier {
     val backdrop = LocalAppBackdrop.current
     val enabled = LocalAppGlassEnabled.current && backdrop != null && appGlassRenderingSupported()
-    val shadow = dropShadow(shape, Shadow(radius = 8.dp, color = Color.Black, alpha = if (isDark) 0.22f else 0.1f))
-    val edge = if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.65f)
-    if (!enabled) return shadow.background(containerColor, shape).border(0.5.dp, edge, shape)
-    val pipeline = remember(shape, containerColor, isDark) { AppleGlassPipeline(shape, containerColor, isDark) }
+    val shadow = dropShadow(shape, Shadow(radius = 8.dp, color = Color.Black, alpha = if (isDark) 0.16f else 0.07f))
+    val edge = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.07f)
+    val base = if (isDark) containerColor else Color.White
+    if (!enabled) return shadow.background(base, shape).border(0.5.dp, edge, shape)
+    val pipeline = remember(shape, base, isDark) { AppleGlassPipeline(shape, base, isDark) }
     return shadow.drawBackdrop(checkNotNull(backdrop), pipeline).border(0.5.dp, edge, shape)
 }
 
@@ -52,14 +53,14 @@ private data class AppleGlassPipeline(
 ) : BackdropPipeline {
     override fun configureEffects(scope: BackdropEffectScope) = with(scope) {
         padding = maxOf(padding, 20.dp.toPx())
-        blur(4.dp.toPx())
+        blur(16.dp.toPx())
         // 自定义 shader 与模糊后的采样层使用相同的缩放及扩边坐标。
         val scale = downscaleFactor
         val width = size.width / scale
         val height = size.height / scale
         val origin = padding / scale
-        val rim = 10.dp.toPx() / scale
-        val bend = 12.dp.toPx() / scale
+        val rim = 8.dp.toPx() / scale
+        val bend = 4.dp.toPx() / scale
         runtimeShaderEffect("zhihu-apple-capsule", APPLE_CAPSULE_SHADER, "scene") {
             setFloatUniform("extent", width, height)
             setFloatUniform("origin", origin)
@@ -68,8 +69,8 @@ private data class AppleGlassPipeline(
             setFloatUniform("tintRed", tint.red)
             setFloatUniform("tintGreen", tint.green)
             setFloatUniform("tintBlue", tint.blue)
-            setFloatUniform("tintAmount", if (dark) 0.3f else 0.2f)
-            setFloatUniform("edgeLight", if (dark) 0.1f else 0.16f)
+            setFloatUniform("tintAmount", if (dark) 0.52f else 0.68f)
+            setFloatUniform("edgeLight", if (dark) 0.06f else 0.08f)
         }
     }
 }

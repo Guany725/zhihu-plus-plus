@@ -46,9 +46,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -118,22 +115,14 @@ internal fun AccountProfileCard(
         containerColor = accountCardColor(),
         contentColor = onSurface,
     ) {
-        val cover = Brush.horizontalGradient(
-            listOf(
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f),
-            ),
-        )
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .contentClickable(onClick = onOpenProfile)
-                .drawBehind {
-                    drawRect(cover, size = Size(size.width, 84.dp.toPx()))
-                }.padding(
+                .padding(
                     start = AppDimens.SettingRowHorizontalPadding,
                     end = AppDimens.SettingRowHorizontalPadding,
-                    top = 60.dp,
+                    top = 20.dp,
                     bottom = 20.dp,
                 ),
             horizontalArrangement = Arrangement.spacedBy(AppDimens.Space12),
@@ -344,7 +333,7 @@ internal fun AccountQuickAccessRow(
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape)
+                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.045f), CircleShape)
                                         .padding(8.dp)
                                         .testTag("${action.testTag}:icon"),
                                 )

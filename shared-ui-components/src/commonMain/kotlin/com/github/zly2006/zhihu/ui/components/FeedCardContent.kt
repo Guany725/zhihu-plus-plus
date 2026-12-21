@@ -283,9 +283,6 @@ internal fun FeedCardContent(
                     } else if (details.isNotEmpty()) {
                         Text(
                             text = item.feed.plainSearchText(details),
-                            modifier = Modifier
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 9.dp, vertical = 4.dp),
                             style = if (isMiuix) LocalAppSkinTokens.current.footnote2 else MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,

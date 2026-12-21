@@ -428,11 +428,12 @@ private fun ArticleMainTopBar(
             onBack = navigator.onNavigateBack,
             backTag = ARTICLE_BACK_BUTTON_TAG,
             multilineTitle = true,
+            compactTitle = true,
             onTitleClick = onOpenQuestion,
             onTitleDoubleClick = onTitleDoubleClick,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = if (settingSkinIsMiuix()) skin.surface else MaterialTheme.colorScheme.background,
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                scrolledContainerColor = MaterialTheme.colorScheme.background,
             ),
             actions = {
                 AppIconButton(

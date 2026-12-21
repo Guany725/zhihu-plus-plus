@@ -17,13 +17,14 @@
 
 package com.github.zly2006.zhihu.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -67,7 +72,6 @@ import com.github.zly2006.zhihu.ui.components.AppSelectionDropdownMenu
 import com.github.zly2006.zhihu.ui.components.AppSelectionOption
 import com.github.zly2006.zhihu.ui.components.AppTabRow
 import com.github.zly2006.zhihu.ui.components.AppTextButton
-import com.github.zly2006.zhihu.ui.components.FeedItemSurface
 import com.github.zly2006.zhihu.ui.components.RecordedVoiceComment
 import com.github.zly2006.zhihu.ui.components.VoiceCommentPlayer
 import com.github.zly2006.zhihu.ui.components.appPageActionColor
@@ -275,16 +279,20 @@ internal fun CommentScreenRow(
         }
     }
 
-    FeedItemSurface(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Spacer(Modifier.height(14.dp))
         SwipeableComment(commentItem)
 
         if (showChildPreview && onChildCommentClick != null && commentItem.item.childCommentCount > 0) {
+            val threadLine = actionChipColor
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 24.dp, top = 8.dp)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(start = 44.dp, bottom = 12.dp)
+                    .drawBehind {
+                        val x = if (layoutDirection == LayoutDirection.Ltr) 1.dp.toPx() else size.width - 1.dp.toPx()
+                        drawLine(threadLine, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+                    }.padding(start = 10.dp),
             ) {
                 if (commentItem.item.childComments.isNotEmpty()) {
                     commentItem.item.childComments.forEach { childComment ->
@@ -301,7 +309,7 @@ internal fun CommentScreenRow(
                         .testTag("comment_child_button_${commentItem.item.id}")
                         .semantics { contentDescription = repliesLabel },
                     shape = RoundedCornerShape(50),
-                    containerColor = actionChipColor.copy(alpha = 0.35f),
+                    containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     contentPadding = PaddingValues(horizontal = AppDimens.Space12, vertical = AppDimens.Space4),
                 ) {
@@ -322,6 +330,7 @@ internal fun CommentScreenRow(
                 }
             }
         }
+        HorizontalDivider(Modifier.padding(start = 44.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

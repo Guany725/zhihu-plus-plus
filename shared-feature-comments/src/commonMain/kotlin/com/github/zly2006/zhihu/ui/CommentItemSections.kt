@@ -150,7 +150,7 @@ internal fun CommentItemHeader(
 
     if (!quotedSentence.isNullOrBlank()) {
         Surface(
-            color = LocalAppSkinTokens.current.primary.copy(alpha = 0.07f),
+            color = MaterialTheme.colorScheme.surfaceContainer,
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().padding(vertical = AppDimens.Space8),
         ) {
@@ -347,7 +347,7 @@ internal fun CommentItemActions(
         val actionContentColor = appPageActionColor()
         val density = LocalDensity.current
         val measurer = rememberTextMeasurer()
-        val likeLabel = likeCount?.let(::formatCompactCount).orEmpty()
+        val likeLabel = likeCount?.takeIf { it > 0 }?.let(::formatCompactCount).orEmpty()
         val replyLabel = replyCount?.takeIf { it > 0 }?.let(::formatCompactCount).orEmpty()
         val target = AppDimens.TouchTarget
         val gap = ButtonGroupDefaults.ConnectedSpaceBetween
@@ -392,8 +392,8 @@ internal fun CommentItemActions(
                         }
                     },
                 shape = if (showReplies) ButtonGroupDefaults.connectedLeadingButtonShape else null,
-                containerColor = if (isLiked == true) tokens.primary else Color.Transparent,
-                contentColor = if (isLiked == true) tokens.onPrimary else actionContentColor,
+                containerColor = Color.Transparent,
+                contentColor = if (isLiked == true) tokens.primary else actionContentColor,
                 contentPadding = PaddingValues(horizontal = AppDimens.Space8),
             ) {
                 AppIcon(if (isLiked == true) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -437,13 +437,12 @@ internal fun CommentActionPill(
     shape: Shape = RoundedCornerShape(50),
     content: @Composable RowScope.() -> Unit,
 ) {
-    val skin = LocalAppSkinTokens.current
     AppButton(
         onClick = onClick,
         modifier = modifier.sizeIn(minWidth = AppDimens.TouchTarget, minHeight = AppDimens.TouchTarget),
         enabled = enabled,
         shape = shape,
-        containerColor = skin.surfaceContainerHigh,
+        containerColor = Color.Transparent,
         contentColor = appPageActionColor(),
         contentPadding = PaddingValues(horizontal = AppDimens.Space8),
         content = content,

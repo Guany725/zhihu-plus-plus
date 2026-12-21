@@ -45,7 +45,29 @@ fun AppThemeContent(theme: AppTheme, content: @Composable () -> Unit) {
         style = paletteStyle.toMaterialKolor(),
         specVersion = paletteStyle.effectiveColorSpec(colorSpec).toMaterialKolor(),
     )
-    val baseColorScheme = generatedColorScheme.withAmoledSurfaces(
+    val neutralScheme = if (darkTheme) {
+        generatedColorScheme
+    } else {
+        generatedColorScheme.copy(
+            background = Color.White,
+            surface = Color.White,
+            surfaceBright = Color.White,
+            surfaceDim = Color(0xFFE5E5E5),
+            surfaceVariant = Color(0xFFF3F3F3),
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = Color.White,
+            surfaceContainer = Color(0xFFF8F8F8),
+            surfaceContainerHigh = Color(0xFFF3F3F3),
+            surfaceContainerHighest = Color(0xFFEDEDED),
+            onBackground = Color(0xFF191919),
+            onSurface = Color(0xFF191919),
+            onSurfaceVariant = Color(0xFF606060),
+            outline = Color(0xFF868686),
+            outlineVariant = Color(0xFFE8E8E8),
+            surfaceTint = Color.Transparent,
+        )
+    }
+    val baseColorScheme = neutralScheme.withAmoledSurfaces(
         enabled = amoledTheme && darkTheme,
     )
 

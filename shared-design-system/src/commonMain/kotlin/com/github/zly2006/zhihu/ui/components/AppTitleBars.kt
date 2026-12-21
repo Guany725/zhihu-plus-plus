@@ -58,7 +58,9 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 
@@ -146,6 +148,7 @@ fun AppPageTitleBar(
     backTag: String? = null,
     colors: TopAppBarColors? = null,
     multilineTitle: Boolean = false,
+    compactTitle: Boolean = false,
     onTitleClick: (() -> Unit)? = null,
     onExpandedTitleClick: (() -> Unit)? = null,
     onTitleDoubleClick: (() -> Unit)? = LocalAppTitleDoubleClickAction.current(),
@@ -176,7 +179,7 @@ fun AppPageTitleBar(
     val barModifier = modifier
         .appGlassBlur(
             shape = RectangleShape,
-            tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.30f),
+            tint = if (compactTitle) MaterialTheme.colorScheme.surface.copy(alpha = 0.86f) else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.30f),
         ).background(appGlassContainerColor(colors?.containerColor ?: MaterialTheme.colorScheme.background))
 
     /** TopAppBar 自己的容器色也要走同一开关，否则不透明的 colors 会盖住模糊层。 */
@@ -190,7 +193,9 @@ fun AppPageTitleBar(
     )
     if (multilineTitle) {
         val collapsedHeight = TopAppBarDefaults.LargeAppBarCollapsedHeight
-        val expandedHeight = if (subtitle.isNullOrBlank()) {
+        val expandedHeight = if (compactTitle) {
+            collapsedHeight + 44.dp
+        } else if (subtitle.isNullOrBlank()) {
             TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight
         } else {
             TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight
@@ -221,7 +226,13 @@ fun AppPageTitleBar(
                                 Modifier
                                     .padding(
                                         end = AppDimens.Space12,
-                                        bottom = if (subtitle.isNullOrBlank()) AppDimens.Space28 else AppDimens.ElevationNone,
+                                        bottom = if (compactTitle) {
+                                            12.dp
+                                        } else if (subtitle.isNullOrBlank()) {
+                                            AppDimens.Space28
+                                        } else {
+                                            AppDimens.ElevationNone
+                                        },
                                     ).then(titleTag?.let { Modifier.testTag(it) } ?: Modifier)
                                     .semantics { heading() }
                             } else {
@@ -231,7 +242,12 @@ fun AppPageTitleBar(
                             onClick = if (expanded) onExpandedTitleClick ?: onTitleClick else onTitleClick,
                             onDoubleClick = onTitleDoubleClick,
                         ),
-                        style = if (expanded) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge,
+                        style = when {
+                            compactTitle && expanded -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+                            compactTitle -> MaterialTheme.typography.titleMedium
+                            expanded -> MaterialTheme.typography.displaySmall
+                            else -> MaterialTheme.typography.titleLarge
+                        },
                         maxLines = if (expanded) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis,
                     )

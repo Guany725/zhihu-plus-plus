@@ -108,14 +108,7 @@ fun AppScaffold(
 
 /** 分组页底色；纯黑模式与 [appGroupedCardColor] 保持明度层级。 */
 @Composable
-fun appGroupedPageBackground(): Color {
-    val dark = LocalAppTheme.current.isDarkTheme
-    return when {
-        settingSkinIsMiuix() -> LocalAppSkinTokens.current.surface
-        dark && LocalAppTheme.current.snapshot.amoledTheme -> MaterialTheme.colorScheme.background
-        else -> MaterialTheme.colorScheme.surfaceContainer
-    }
-}
+fun appGroupedPageBackground(): Color = if (settingSkinIsMiuix()) LocalAppSkinTokens.current.surface else MaterialTheme.colorScheme.background
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
