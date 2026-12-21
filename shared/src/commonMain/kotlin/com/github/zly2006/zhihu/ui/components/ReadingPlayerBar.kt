@@ -17,22 +17,29 @@
 
 package com.github.zly2006.zhihu.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Pause
@@ -43,42 +50,42 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.CardColors
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.github.zly2006.zhihu.platform.exportTestTagsForUiAutomation
+import com.github.zly2006.zhihu.i18n.ReadingStrings
 import com.github.zly2006.zhihu.reading.ReadingPlaybackStatus
 import com.github.zly2006.zhihu.reading.ReadingPlayerState
 import com.github.zly2006.zhihu.reading.ReadingQueueItem
+import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
+import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
+import com.github.zly2006.zhihu.ui.platform.exportTestTagsForUiAutomation
+import com.github.zly2006.zhihu.ui.rememberObservedSetting
+import com.github.zly2006.zhihu.ui.subscreens.DEFAULT_FAB_OPACITY
+import com.github.zly2006.zhihu.ui.subscreens.PREF_FAB_OPACITY
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -124,12 +131,17 @@ fun ReadingPlayerBar(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
+        val barShape = RoundedCornerShape(28.dp)
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
+                .appGlassBlur(
+                    shape = barShape,
+                    tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = AppDimens.GlassContainerAlpha),
+                ).fillMaxWidth()
                 .testTag(READING_PLAYER_BAR_TAG),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shape = barShape,
+            color = appGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 3.dp,
             shadowElevation = 4.dp,
         ) {
@@ -155,7 +167,7 @@ fun ReadingPlayerBar(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = state.errorMessage?.let { "朗读失败：$it" } ?: buildString {
+                            text = state.errorMessage?.let { ReadingStrings.playbackFailed(it) } ?: buildString {
                                 append(state.currentIndex + 1)
                                 append(" / ")
                                 append(state.queue.size)
@@ -181,50 +193,49 @@ fun ReadingPlayerBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    IconButton(
+                    AppIconButton(
                         onClick = onPrevious,
                         enabled = state.canPlayPrevious,
                         modifier = Modifier.testTag(READING_PLAYER_PREVIOUS_TAG),
                     ) {
-                        Icon(Icons.Default.SkipPrevious, contentDescription = "上一条")
+                        AppIcon(Icons.Default.SkipPrevious, contentDescription = ReadingStrings.previous)
                     }
-                    FilledTonalIconButton(
+                    AppFilledTonalIconButton(
                         onClick = onTogglePlayPause,
                         modifier = Modifier
                             .testTag(READING_PLAYER_TOGGLE_TAG)
                             .semantics {
-                                contentDescription = if (state.isActivelyPlaying) "暂停朗读" else "继续朗读"
+                                contentDescription = if (state.isActivelyPlaying) ReadingStrings.pauseReading else ReadingStrings.resumeReading
                             },
                     ) {
                         when (state.status) {
                             ReadingPlaybackStatus.Initializing,
                             ReadingPlaybackStatus.Loading,
-                            -> CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.dp,
-                            )
-                            ReadingPlaybackStatus.Playing -> Icon(Icons.Default.Pause, contentDescription = null)
-                            else -> Icon(Icons.Default.PlayArrow, contentDescription = null)
+                            -> AppSpinner(size = 22.dp)
+
+                            ReadingPlaybackStatus.Playing -> AppIcon(Icons.Default.Pause, contentDescription = null)
+
+                            else -> AppIcon(Icons.Default.PlayArrow, contentDescription = null)
                         }
                     }
-                    IconButton(
+                    AppIconButton(
                         onClick = onNext,
                         enabled = state.canPlayNext,
                         modifier = Modifier.testTag(READING_PLAYER_NEXT_TAG),
                     ) {
-                        Icon(Icons.Default.SkipNext, contentDescription = "下一条")
+                        AppIcon(Icons.Default.SkipNext, contentDescription = ReadingStrings.next)
                     }
-                    IconButton(
+                    AppIconButton(
                         onClick = onStop,
                         modifier = Modifier.testTag(READING_PLAYER_STOP_TAG),
                     ) {
-                        Icon(Icons.Default.Stop, contentDescription = "停止朗读")
+                        AppIcon(Icons.Default.Stop, contentDescription = ReadingStrings.stopReading)
                     }
-                    IconButton(
+                    AppIconButton(
                         onClick = onOpenQueue,
                         modifier = Modifier.testTag(READING_PLAYER_QUEUE_TAG),
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = "播放列表")
+                        AppIcon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = ReadingStrings.queue)
                     }
                 }
             }
@@ -236,32 +247,64 @@ fun ReadingPlayerBar(
 fun CompactReadingPlayerButton(
     state: ReadingPlayerState,
     onExpand: () -> Unit,
+    onStop: () -> Unit,
+    bottomBarHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
     if (!state.hasSession) return
     val progress = "${state.currentIndex + 1}/${state.queue.size}"
-    DraggableRefreshButton(
-        modifier = modifier
-            .testTag(READING_PLAYER_COMPACT_TAG)
-            .semantics {
-                contentDescription = "展开朗读播放器，当前进度 $progress"
-            },
+    val safeBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+    val settings = rememberSettingsStore()
+    val opacityFraction by rememberObservedSetting(settings, PREF_FAB_OPACITY) {
+        getInt(PREF_FAB_OPACITY, DEFAULT_FAB_OPACITY).coerceIn(10, 100) / 100f
+    }
+    DraggableFloatingPlacement(
+        modifier = modifier,
         preferenceName = "readingPlayerCompact",
         initiallyOnLeft = true,
-        onClick = onExpand,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                Icons.Default.Headphones,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-            )
-            Text(
-                text = progress,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
+        bottomAvoidance = safeBottom,
+        // 底栏只影响未拖动过的默认位置；安全区已计入拖动边界。
+        defaultBottomGap = (bottomBarHeight - safeBottom).coerceAtLeast(0.dp),
+        edgeMargin = AppDimens.Space16,
+    ) { draggableModifier ->
+        AppFloatingToolbar(modifier = draggableModifier.alpha(opacityFraction)) {
+            CompositionLocalProvider(LocalAppGlassEnabled provides false) {
+                ScaledFloatingControl {
+                    AppTextButton(
+                        onClick = onExpand,
+                        modifier = Modifier
+                            .widthIn(min = AppDimens.TouchTarget)
+                            .heightIn(min = AppDimens.TouchTarget)
+                            .testTag(READING_PLAYER_COMPACT_TAG)
+                            .semantics {
+                                contentDescription = ReadingStrings.expandPlayer(state.currentIndex + 1, state.queue.size)
+                            },
+                        contentColor = LocalContentColor.current,
+                        contentPadding = PaddingValues(horizontal = AppDimens.Space8),
+                    ) {
+                        AppIcon(
+                            Icons.Default.Headphones,
+                            contentDescription = null,
+                            modifier = Modifier.size(AppDimens.IconSizeMedium),
+                        )
+                        Spacer(Modifier.width(AppDimens.Space4))
+                        Text(
+                            text = progress,
+                            style = LocalAppSkinTokens.current.footnote1,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                ScaledFloatingControl {
+                    AppIconButton(
+                        onClick = onStop,
+                        modifier = Modifier.size(AppDimens.TouchTarget).testTag(READING_PLAYER_STOP_TAG),
+                    ) {
+                        AppIcon(Icons.Default.Close, contentDescription = ReadingStrings.stopReading)
+                    }
+                }
+            }
         }
     }
 }
@@ -283,8 +326,8 @@ private fun ReadingPlaybackSpeedMenu(
             modifier = Modifier
                 .testTag(READING_PLAYER_SPEED_TAG)
                 .semantics {
-                    contentDescription = "播放速度"
-                    stateDescription = "当前 ${currentLabel.replace("×", " 倍")}"
+                    contentDescription = ReadingStrings.playbackSpeed
+                    stateDescription = ReadingStrings.speedDescription(currentLabel.removeSuffix("×"))
                 },
             shape = CircleShape,
             color = MaterialTheme.colorScheme.secondaryContainer,
@@ -295,7 +338,7 @@ private fun ReadingPlaybackSpeedMenu(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                AppIcon(
                     Icons.Default.Speed,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
@@ -307,44 +350,25 @@ private fun ReadingPlaybackSpeedMenu(
                 )
             }
         }
-        DropdownMenu(
+        AppSelectionDropdownMenu(
             expanded = expanded,
             onDismissRequest = {
                 expanded = false
                 onDismissRequest()
             },
+            options = readingPlaybackSpeedOptions.map { (value, label) ->
+                AppSelectionOption(label, readingPlayerSpeedOptionTag(value))
+            },
+            selectedIndex = readingPlaybackSpeedOptions.indexOfFirst { abs(it.first - speed) < 0.001f },
+            onSelect = { index ->
+                expanded = false
+                onSpeedChange(readingPlaybackSpeedOptions[index].first)
+            },
             offset = DpOffset(x = (-16).dp, y = 0.dp),
             modifier = Modifier
                 .testTag(READING_PLAYER_SPEED_MENU_TAG)
                 .exportTestTagsForUiAutomation(),
-        ) {
-            readingPlaybackSpeedOptions.forEach { (option, label) ->
-                val isSelected = abs(option - speed) < 0.001f
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    onClick = {
-                        expanded = false
-                        onSpeedChange(option)
-                    },
-                    trailingIcon = if (isSelected) {
-                        {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = "当前速度",
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    modifier = Modifier
-                        .testTag(readingPlayerSpeedOptionTag(option))
-                        .semantics {
-                            selected = isSelected
-                            role = Role.RadioButton
-                        },
-                )
-            }
-        }
+        )
     }
 }
 
@@ -357,9 +381,9 @@ fun ReadingQueueSheet(
     onOpenSettings: () -> Unit,
 ) {
     if (!state.hasSession) return
-    MyModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberAppBottomSheetState(skipPartiallyExpanded = true),
         modifier = Modifier.testTag(READING_QUEUE_SHEET_TAG),
     ) {
         Row(
@@ -371,7 +395,7 @@ fun ReadingQueueSheet(
         ) {
             Column {
                 Text(
-                    text = "播放列表",
+                    text = ReadingStrings.queue,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
@@ -381,12 +405,12 @@ fun ReadingQueueSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Button(
+            AppButton(
                 onClick = onOpenSettings,
                 modifier = Modifier.testTag(READING_QUEUE_SETTINGS_TAG),
             ) {
-                Icon(Icons.Default.Settings, contentDescription = null)
-                Text("朗读设置")
+                AppIcon(Icons.Default.Settings, contentDescription = null)
+                Text(ReadingStrings.readingSettings)
             }
         }
         LazyColumn(
@@ -399,16 +423,17 @@ fun ReadingQueueSheet(
                 key = { _, item -> item.key },
             ) { index, item ->
                 val isCurrent = index == state.currentIndex
-                ListItem(
-                    headlineContent = {
+                SettingItem(
+                    title = {
                         Text(
                             text = item.displayTitle,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isCurrent) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
                         )
                     },
-                    supportingContent = {
+                    description = {
                         Text(
                             text = listOf(item.author, item.contentType.displayName)
                                 .filter(String::isNotBlank)
@@ -417,31 +442,35 @@ fun ReadingQueueSheet(
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    leadingContent = {
+                    icon = {
                         if (isCurrent) {
                             if (state.status == ReadingPlaybackStatus.Paused) {
-                                Icon(Icons.Default.PauseCircle, contentDescription = "当前已暂停")
+                                AppIcon(Icons.Default.PauseCircle, contentDescription = ReadingStrings.paused)
                             } else {
-                                Icon(
+                                AppIcon(
                                     Icons.Default.GraphicEq,
-                                    contentDescription = if (state.isActivelyPlaying) "正在朗读" else "当前条目",
+                                    contentDescription = if (state.isActivelyPlaying) ReadingStrings.readingNow else ReadingStrings.currentItem,
                                 )
                             }
                         } else {
                             Text("${index + 1}")
                         }
                     },
-                    colors = ListItemDefaults.colors(
-                        containerColor = if (isCurrent) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
+                    colors = CardColors(
+                        containerColor = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = if (isCurrent) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
+                    endAction = {},
+                    onClick = { onItemClick(index, item) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(readingQueueItemTag(index))
-                        .clickable { onItemClick(index, item) },
+                        .background(
+                            if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                            MaterialTheme.shapes.medium,
+                        ).semantics { selected = isCurrent },
                 )
             }
         }

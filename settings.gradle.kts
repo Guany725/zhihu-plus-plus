@@ -16,6 +16,7 @@
  */
 
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             mavenContent {
@@ -29,15 +30,19 @@ pluginManagement {
     }
 }
 
-buildCache {
-    local {
-        isEnabled = true
-        directory = File(rootDir, ".gradle/build-cache")
-    }
-}
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/WebAssembly/binaryen/releases/download") {
+                    name = "Binaryen distributions"
+                    patternLayout { artifact("version_[revision]/binaryen-version_[revision]-[classifier].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.github.webassembly", "binaryen") }
+        }
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
@@ -45,16 +50,12 @@ dependencyResolutionManagement {
                 includeGroupAndSubgroups("com.google")
             }
         }
-        maven("https://central.sonatype.com/repository/maven-snapshots/") {
+        mavenCentral()
+        maven("https://www.jitpack.io") {
             content {
-                includeGroup("org.tiqian")
-            }
-            mavenContent {
-                snapshotsOnly()
+                excludeModuleByRegex(Regex.escape("top.yukonga.miuix.kmp"), "miuix-icons(-.*)?")
             }
         }
-        mavenCentral()
-        maven("https://www.jitpack.io")
     }
 }
 
@@ -62,13 +63,29 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-
 rootProject.name = "Zhihu"
 include(":app")
 include(":desktopApp")
-include(":macosApp")
-include(":macosUiDebug")
+include(":webApp")
+if (System.getProperty("os.name").lowercase().contains("mac")) {
+    include(":macosApp")
+    include(":macosUiDebug")
+}
 include(":sentence_embeddings")
 include(":shared")
+include(":shared-core")
+include(":shared-domain")
+include(":shared-editor")
+include(":shared-reading")
+include(":shared-design-system")
+include(":shared-ui-components")
+include(":shared-ui-base")
+include(":shared-feature-feed")
+include(":shared-feature-settings")
+include(":shared-feature-content")
+include(":shared-feature-comments")
 include(":shared-local-db")
+include(":shared-storage-api")
+include(":shared-runtime")
+include(":shared-export")
+include(":shared-updater")

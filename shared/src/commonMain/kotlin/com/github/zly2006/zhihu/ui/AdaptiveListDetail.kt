@@ -19,6 +19,7 @@ package com.github.zly2006.zhihu.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -28,134 +29,208 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.github.zly2006.zhihu.navigation.Article
-import com.github.zly2006.zhihu.navigation.CommentHolder
-import com.github.zly2006.zhihu.navigation.NavDestination
-import com.github.zly2006.zhihu.navigation.Pin
+import com.github.zly2006.zhihu.i18n.ReaderStrings
+import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
+import com.github.zly2006.zhihu.ui.components.AppDimens
+import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 import org.jetbrains.compose.resources.painterResource
-import zhihu.shared.generated.resources.Res
-import zhihu.shared.generated.resources.ic_launcher_foreground
+import zhihu.uicomponents.generated.resources.Res
+import zhihu.uicomponents.generated.resources.ic_launcher_foreground
 
-internal const val LANDSCAPE_LIST_PANE_RATIO_KEY = "landscape_list_pane_ratio"
-internal const val DEFAULT_LIST_PANE_RATIO = 1f / 3f
-internal val MIN_LIST_PANE_WIDTH = 320.dp
-internal val MIN_DETAIL_PANE_WIDTH = 480.dp
-internal val LIST_DETAIL_DIVIDER_WIDTH = 16.dp
+const val LANDSCAPE_LIST_PANE_RATIO_KEY = "landscape_list_pane_ratio"
+const val DEFAULT_LIST_PANE_RATIO = 1f / 3f
+val MIN_LIST_PANE_WIDTH = 320.dp
+val MIN_DETAIL_PANE_WIDTH = 480.dp
+val LIST_DETAIL_DIVIDER_WIDTH = AppDimens.DividerThickness
+val LIST_DETAIL_DIVIDER_HIT_WIDTH = 16.dp
 
-internal val LocalSelectedContentDestination = compositionLocalOf<NavDestination?> { null }
-
-internal fun NavDestination.isDetailPaneDestination(): Boolean = when (this) {
-    is Article, is Pin -> true
-    is CommentHolder -> article.isDetailPaneDestination()
-    else -> false
-}
-
-internal fun canShowLandscapeListDetail(
+fun canShowLandscapeListDetail(
     enabled: Boolean,
     deviceSupportsListDetail: Boolean,
     preferenceEnabled: Boolean,
     width: Dp,
     height: Dp,
+    minimumListWidth: Dp = MIN_LIST_PANE_WIDTH,
+    minimumDetailWidth: Dp = MIN_DETAIL_PANE_WIDTH,
 ): Boolean = enabled &&
     deviceSupportsListDetail &&
     preferenceEnabled &&
-    width >= 840.dp &&
+    width >= minimumListWidth + LIST_DETAIL_DIVIDER_WIDTH + minimumDetailWidth &&
     width > height
 
-internal fun normalizedListPaneWidth(
+fun normalizedListPaneWidth(
     availableWidth: Dp,
     requestedRatio: Float,
+    minimumListWidth: Dp = MIN_LIST_PANE_WIDTH,
+    minimumDetailWidth: Dp = MIN_DETAIL_PANE_WIDTH,
 ): Dp {
-    val usableWidth = availableWidth - LIST_DETAIL_DIVIDER_WIDTH
+    val usableWidth = (availableWidth - LIST_DETAIL_DIVIDER_WIDTH).coerceAtLeast(0.dp)
+    if (usableWidth < minimumListWidth + minimumDetailWidth) return availableWidth
     return (usableWidth * requestedRatio.coerceIn(0f, 1f)).coerceIn(
-        minimumValue = MIN_LIST_PANE_WIDTH,
-        maximumValue = usableWidth - MIN_DETAIL_PANE_WIDTH,
+        minimumValue = minimumListWidth,
+        maximumValue = usableWidth - minimumDetailWidth,
     )
 }
 
 @Composable
-internal fun ListDetailDivider(
+fun ListDetailDivider(
     onDrag: (Float) -> Unit,
     onAdjustBy: (Float) -> Unit,
     onDragStopped: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val hitInset = with(LocalDensity.current) {
+        ((LIST_DETAIL_DIVIDER_HIT_WIDTH.roundToPx() - LIST_DETAIL_DIVIDER_WIDTH.roundToPx()) / 2).toDp()
+    }
     Box(
         modifier = modifier
-            .width(LIST_DETAIL_DIVIDER_WIDTH)
+            .offset(x = -hitInset)
+            .width(LIST_DETAIL_DIVIDER_HIT_WIDTH)
             .fillMaxHeight()
             .testTag("list_detail_divider")
             .semantics {
-                contentDescription = "调整列表和详情宽度"
+                contentDescription = ReaderStrings.resizeListDetail
                 customActions = listOf(
-                    CustomAccessibilityAction("增加列表宽度") {
+                    CustomAccessibilityAction(ReaderStrings.widenList) {
                         onAdjustBy(0.05f)
                         onDragStopped()
                         true
                     },
-                    CustomAccessibilityAction("减小列表宽度") {
+                    CustomAccessibilityAction(ReaderStrings.narrowList) {
                         onAdjustBy(-0.05f)
                         onDragStopped()
                         true
                     },
                 )
-            }.draggable(
+            }.onKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && (event.key == Key.DirectionLeft || event.key == Key.DirectionRight)) {
+                    onAdjustBy(if ((event.key == Key.DirectionRight) != isRtl) 0.05f else -0.05f)
+                    onDragStopped()
+                    true
+                } else {
+                    false
+                }
+            }.focusable()
+            .then(ShareDividerPointerInput)
+            .draggable(
                 state = rememberDraggableState(onDelta = onDrag),
                 orientation = Orientation.Horizontal,
+                reverseDirection = isRtl,
                 onDragStopped = { onDragStopped() },
             ),
-        contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = hitInset)
                 .fillMaxHeight()
-                .width(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant),
+                .width(LIST_DETAIL_DIVIDER_WIDTH)
+                .background(MaterialTheme.colorScheme.outlineVariant)
+                .testTag("list_detail_divider_line"),
         )
     }
 }
 
+/** 透明拖拽层只抢占横向拖动；点击和竖向滚动仍须命中下方两栏。 */
+private data object ShareDividerPointerInput : ModifierNodeElement<DividerPointerInputNode>() {
+    override fun create() = DividerPointerInputNode()
+
+    override fun update(node: DividerPointerInputNode) = Unit
+}
+
+private class DividerPointerInputNode :
+    Modifier.Node(),
+    PointerInputModifierNode {
+    override fun sharePointerInputWithSiblings() = true
+
+    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) = Unit
+
+    override fun onCancelPointerInput() = Unit
+}
+
 @Composable
-internal fun EmptyDetailPane(modifier: Modifier = Modifier) {
+fun EmptyDetailPane(modifier: Modifier = Modifier) {
+    val tokens = LocalAppSkinTokens.current
+    val miuix = settingSkinIsMiuix()
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(if (miuix) tokens.surfaceContainer else MaterialTheme.colorScheme.surface)
             .testTag("detail_pane_empty"),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(32.dp),
+            verticalArrangement = Arrangement.spacedBy(AppDimens.Space16),
+            modifier = Modifier
+                .widthIn(max = AppDimens.ContentMaxWidth)
+                .fillMaxWidth()
+                .padding(horizontal = AppDimens.Space32),
         ) {
-            Image(
-                painter = painterResource(Res.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier.size(96.dp).alpha(0.72f),
-            )
-            Text(
-                text = "选择左侧内容",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Box(
+                modifier = Modifier
+                    .size(AppDimens.EmptyStateIconSizeM3e)
+                    .clip(if (miuix) RoundedCornerShape(AppDimens.EmptyStateIconCornerMiuix) else CircleShape)
+                    .background(if (miuix) tokens.secondaryVariant else MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(Res.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.size(AppDimens.Space40),
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(AppDimens.Space4),
+            ) {
+                Text(
+                    text = ReaderStrings.selectContent,
+                    style = if (miuix) tokens.title4 else MaterialTheme.typography.titleMedium,
+                    color = tokens.onSurface,
+                )
+                Text(
+                    text = ReaderStrings.selectContentDescription,
+                    style = if (miuix) tokens.footnote1 else MaterialTheme.typography.bodySmall,
+                    color = tokens.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
