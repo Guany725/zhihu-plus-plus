@@ -167,12 +167,12 @@ internal fun RenderMarkdownContent(
                     )
                     if (!state.visible) return@let null
                     MarkdownInlineUnderline(
-                        color = if (state.hasComments) segmentCommentColor else segmentUnderlineColor,
-                        strokeWidth = if (state.hasComments) 1.5.dp else 1.dp,
-                        dotDiameter = if (state.mine) null else 2.dp,
+                        color = if (state.hasComments) segmentCommentColor.copy(alpha = 0.62f) else segmentUnderlineColor,
+                        strokeWidth = if (state.hasComments) 1.15.dp else 1.dp,
+                        dotDiameter = if (state.mine) null else 1.6.dp,
                         dotGap = 3.dp,
                         endMarker = if (state.hasComments) {
-                            MarkdownInlineEndMarker(color = segmentCommentColor, diameter = 8.dp, painter = segmentCommentPainter)
+                            MarkdownInlineEndMarker(color = segmentCommentColor, diameter = 10.dp, painter = segmentCommentPainter)
                         } else {
                             null
                         },

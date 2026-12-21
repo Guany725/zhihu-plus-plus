@@ -20,6 +20,7 @@ package com.github.zly2006.zhihu.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +67,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -149,8 +151,12 @@ internal fun CommentItemHeader(
     }
 
     if (!quotedSentence.isNullOrBlank()) {
+        var expanded by remember(commentData.id, quotedSentence) { mutableStateOf(false) }
+        var overflow by remember(commentData.id, quotedSentence) { mutableStateOf(false) }
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = MaterialTheme.colorScheme.primary
+                .copy(alpha = 0.055f)
+                .compositeOver(MaterialTheme.colorScheme.surface),
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().padding(vertical = AppDimens.Space8),
         ) {
@@ -158,7 +164,13 @@ internal fun CommentItemHeader(
                 text = "“$quotedSentence”",
                 style = LocalAppSkinTokens.current.footnote1,
                 color = LocalAppSkinTokens.current.onSurfaceVariantSummary,
-                modifier = Modifier.padding(AppDimens.Space12).testTag("comment_sentence_quote_${commentData.id}"),
+                maxLines = if (expanded) Int.MAX_VALUE else 2,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) overflow = it.hasVisualOverflow },
+                modifier = Modifier
+                    .testTag("comment_sentence_quote_${commentData.id}")
+                    .then(if (overflow || expanded) Modifier.clickable { expanded = !expanded } else Modifier)
+                    .padding(AppDimens.Space12),
             )
         }
     }

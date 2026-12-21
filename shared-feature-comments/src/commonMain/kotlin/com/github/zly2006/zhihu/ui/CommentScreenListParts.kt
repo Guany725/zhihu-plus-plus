@@ -37,6 +37,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -254,11 +256,15 @@ internal fun CommentScreenRow(
                 readOnly = readOnly,
                 voicePlayer = voicePreviewPlayer,
                 localVoice = data.voiceInfo?.voiceId?.let(submittedVoices::get),
-                quotedSentence = (row.clickTarget?.article as? SegmentCommentHolder)?.segmentContent
-                    ?: data.resourceId
-                        ?.takeIf {
-                            data.resourceType == "segment" && (viewModel !is RootCommentViewModel || !viewModel.isUsingSegmentFallback)
-                        }?.let(sentenceQuotes::get),
+                quotedSentence = if (row !== commentItem) {
+                    null
+                } else {
+                    (row.clickTarget?.article as? SegmentCommentHolder)?.segmentContent
+                        ?: data.resourceId
+                            ?.takeIf {
+                                data.resourceType == "segment" && (viewModel !is RootCommentViewModel || !viewModel.isUsingSegmentFallback)
+                            }?.let(sentenceQuotes::get)
+                },
                 isLiked = liked,
                 likeCount = likeCount,
                 isLikeLoading = viewModel.isLikePending(data.id),
@@ -283,8 +289,18 @@ internal fun CommentScreenRow(
         Spacer(Modifier.height(14.dp))
         SwipeableComment(commentItem)
 
-        if (showChildPreview && onChildCommentClick != null && commentItem.item.childCommentCount > 0) {
-            val threadLine = actionChipColor
+        val parent = commentItem.item
+        val total = maxOf(parent.childCommentCount, parent.childComments.size)
+        if (showChildPreview && onChildCommentClick != null && total > 0) {
+            val preview = parent.childComments.take(2)
+            if (preview.size < minOf(total, 2)) {
+                LaunchedEffect(viewModel, parent) {
+                    viewModel.fillChildPreview(paginationEnvironment, parent)
+                }
+            }
+            val threadLine = MaterialTheme.colorScheme.primary
+                .copy(alpha = 0.16f)
+                .compositeOver(actionChipColor)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -294,39 +310,41 @@ internal fun CommentScreenRow(
                         drawLine(threadLine, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
                     }.padding(start = 10.dp),
             ) {
-                if (commentItem.item.childComments.isNotEmpty()) {
-                    commentItem.item.childComments.forEach { childComment ->
+                if (preview.isNotEmpty()) {
+                    preview.forEach { childComment ->
                         key(childComment.id) {
                             SwipeableComment(viewModel.createCommentItem(childComment, commentItem.clickTarget?.article ?: viewModel.article))
                         }
                     }
                 }
-                val repliesLabel = CommentsStrings.viewChildCommentCount(commentItem.item.childCommentCount)
-                AppButton(
-                    onClick = { onChildCommentClick(commentItem, commentItem) },
-                    modifier = Modifier
-                        .heightIn(min = AppDimens.TouchTarget)
-                        .testTag("comment_child_button_${commentItem.item.id}")
-                        .semantics { contentDescription = repliesLabel },
-                    shape = RoundedCornerShape(50),
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    contentPadding = PaddingValues(horizontal = AppDimens.Space12, vertical = AppDimens.Space4),
-                ) {
-                    AppIcon(
-                        Icons.AutoMirrored.Outlined.Comment,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = actionChipIconColor,
-                    )
-                    Text(
-                        repliesLabel,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(vertical = 1.dp, horizontal = 4.dp),
-                    )
+                if (total > 2) {
+                    val repliesLabel = CommentsStrings.viewChildCommentCount(total)
+                    AppButton(
+                        onClick = { onChildCommentClick(commentItem, commentItem) },
+                        modifier = Modifier
+                            .heightIn(min = AppDimens.TouchTarget)
+                            .testTag("comment_child_button_${commentItem.item.id}")
+                            .semantics { contentDescription = repliesLabel },
+                        shape = RoundedCornerShape(50),
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        contentPadding = PaddingValues(horizontal = AppDimens.Space12, vertical = AppDimens.Space4),
+                    ) {
+                        AppIcon(
+                            Icons.AutoMirrored.Outlined.Comment,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = actionChipIconColor,
+                        )
+                        Text(
+                            repliesLabel,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(vertical = 1.dp, horizontal = 4.dp),
+                        )
+                    }
                 }
             }
         }

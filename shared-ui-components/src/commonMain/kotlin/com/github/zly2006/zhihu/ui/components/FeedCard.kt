@@ -322,7 +322,10 @@ fun FeedItemSurface(
         return
     }
 
-    val containerColor = containerTint.compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+    val cardBase = MaterialTheme.colorScheme.primary
+        .copy(alpha = 0.035f)
+        .compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+    val containerColor = containerTint.compositeOver(cardBase)
     val colors = CardDefaults.cardColors(containerColor = containerColor)
     val elevation = CardDefaults.cardElevation(defaultElevation = AppDimens.ElevationNone)
     val cardModifier = modifier.fillMaxWidth().padding(horizontal = resolvedHorizontalPadding, vertical = AppDimens.FeedCardVerticalSpacingM3e)
@@ -343,7 +346,7 @@ fun FeedItemSurface(
     Card(
         modifier = cardModifier.then(clickModifier),
         shape = outline,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
         colors = colors,
         elevation = elevation,
         content = cardBody,

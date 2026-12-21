@@ -112,6 +112,33 @@ abstract class BaseCommentViewModel(
         }
     }
 
+    // 仅为进入视口且预览不足的楼层补一次首屏回复。
+    suspend fun fillChildPreview(environment: PaginationEnvironment, parent: DataHolder.Comment) {
+        if (parent.childComments.size >= minOf(2, parent.childCommentCount) || parent.id.toLongOrNull() == null) return
+        val owner = environment.accountClient
+        if (!owner.isCurrent) return
+        val children = try {
+            val url = "https://www.zhihu.com/api/v4/comment_v5/comment/${parent.id}/child_comment?limit=2&offset="
+            val raw = fetchPageJson(environment, url)?.get("data") as? JsonArray ?: return
+            val page = filterBlockedComments(environment, decodePage(environment, raw))
+            (parent.childComments + page).distinctBy { it.id }.take(2)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // 网络失败时仍可从原入口打开完整楼层。
+            return
+        }
+        currentCoroutineContext().ensureActive()
+        if (!owner.isCurrent || environment.accountClient !== owner || children.size <= parent.childComments.size) return
+        val index = allData.indexOfFirst { it === parent }
+        if (index < 0) return
+        val updated = parent.copy(childComments = children)
+        val item = createCommentItem(updated, article)
+        commentsMap[parent.id] = item
+        children.forEach { commentsMap[it.id] = createCommentItem(it, item.clickTarget?.article ?: article) }
+        mutableData[index] = updated
+    }
+
     private suspend fun filterBlockedComments(
         environment: ContentBlocklistEnvironment,
         comments: List<DataHolder.Comment>,
