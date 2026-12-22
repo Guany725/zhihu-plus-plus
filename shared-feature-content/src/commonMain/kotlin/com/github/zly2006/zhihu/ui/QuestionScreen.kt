@@ -34,7 +34,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -46,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -78,6 +81,8 @@ import com.github.zly2006.zhihu.ui.components.FeedPullToRefresh
 import com.github.zly2006.zhihu.ui.components.PaginatedList
 import com.github.zly2006.zhihu.ui.components.ShareDialog
 import com.github.zly2006.zhihu.ui.components.SkeletonLayout
+import com.github.zly2006.zhihu.ui.components.appGlassBlur
+import com.github.zly2006.zhihu.ui.components.appGlassContainerColor
 import com.github.zly2006.zhihu.ui.components.getShareText
 import com.github.zly2006.zhihu.ui.components.handleShareAction
 import com.github.zly2006.zhihu.ui.components.pageTurnViewportWithGuide
@@ -336,7 +341,11 @@ private fun QuestionTopBar(
     onShare: () -> Unit,
     canShare: Boolean,
 ) {
+    val surface = MaterialTheme.colorScheme.surface
+    val background = appGlassContainerColor(surface)
     AppTopBar(
+        modifier = Modifier.appGlassBlur(shape = RectangleShape, tint = surface.copy(alpha = 0.65f)),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = background, scrolledContainerColor = background),
         title = {
             AnimatedContent(
                 targetState = showTitle,

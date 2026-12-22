@@ -42,7 +42,7 @@ import kotlin.math.cos
 
 // Android 17 QPR2 (android-17.0.0_r2)：普通转场取 Animation.Activity，
 // 预测返回取 WM Shell DefaultCrossActivityBackAnimation。AOSP 源码按 Apache-2.0 发布。
-private const val WINDOW_TRANSITION_MILLIS = 450
+private const val WINDOW_TRANSITION_MILLIS = 340
 private const val WINDOW_FADE_MILLIS = 83f
 private const val CLOSING_SCALE = 0.85f
 private const val ENTERING_START_SCALE = 0.95f
@@ -87,7 +87,7 @@ private fun GraphicsLayerScope.applyActivityTransition(scope: NavTransitionScope
     if (!behind) {
         val delay = if (opening) 50f else 35f
         val fade = ((WINDOW_TRANSITION_MILLIS * progress - delay) / WINDOW_FADE_MILLIS).coerceIn(0f, 1f)
-        alpha = if (opening) fade else 1f - fade
+        alpha = if (opening) fade else 1f - progress * progress * (3f - 2f * progress)
     }
 }
 
@@ -163,7 +163,7 @@ internal val SystemStyleNavTransition: NavTransition = navGraphicsTransition(
     scaleY = scaleX
     translationX = if (closing) x + (minOffset + width * (1f - closingScale) * 0.5f) * travel else x * (1f - travel)
     translationY = y * (1f - travel)
-    alpha = if (closing) (1f - 5f * fraction).coerceAtLeast(0f) else 1f
+    alpha = if (closing) 1f - fraction else 1f
     shape = BackPageShape
     clip = fraction < 1f && (commit != null || !closing || follow > 0f)
 }

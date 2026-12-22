@@ -179,7 +179,7 @@ fun AppPageTitleBar(
     val barModifier = modifier
         .appGlassBlur(
             shape = RectangleShape,
-            tint = if (compactTitle) MaterialTheme.colorScheme.surface.copy(alpha = 0.86f) else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.30f),
+            tint = if (compactTitle) MaterialTheme.colorScheme.surface.copy(alpha = 0.65f) else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.30f),
         ).background(appGlassContainerColor(colors?.containerColor ?: MaterialTheme.colorScheme.background))
 
     /** TopAppBar 自己的容器色也要走同一开关，否则不透明的 colors 会盖住模糊层。 */
