@@ -50,12 +50,10 @@ import com.github.zly2006.zhihu.viewmodel.local.LocalHomeFeedViewModel
 internal fun HomeScreenFeedContent(
     pageBackground: Color,
     showTopActions: Boolean,
-    avatarUrl: String?,
     unreadCount: Int,
     showUnreadBadge: Boolean,
     onSearchClick: () -> Unit,
-    onAccountClick: () -> Unit,
-    accountSheet: @Composable () -> Unit,
+    onNotificationsClick: () -> Unit,
     viewModel: BaseFeedViewModel,
     paginationEnvironment: PaginationEnvironment,
     listState: LazyListState,
@@ -80,16 +78,14 @@ internal fun HomeScreenFeedContent(
                 return@AppScaffold
             }
             HomeScreenTopBar(
-                avatarUrl = avatarUrl,
                 unreadCount = unreadCount,
                 showUnreadBadge = showUnreadBadge,
                 onSearchClick = onSearchClick,
-                onAccountClick = onAccountClick,
+                onNotificationsClick = onNotificationsClick,
                 pageBackground = pageBackground,
             )
         },
     ) { scaffoldPadding ->
-        accountSheet()
 
         FeedPullToRefresh(
             viewModel,

@@ -52,6 +52,7 @@ import com.github.zly2006.zhihu.data.encodeStoredNavDestination
 import com.github.zly2006.zhihu.i18n.CommentsStrings
 import com.github.zly2006.zhihu.navigation.CommentHolder
 import com.github.zly2006.zhihu.navigation.NavDestination
+import com.github.zly2006.zhihu.navigation.SegmentCommentHolder
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
@@ -105,7 +106,26 @@ internal fun CommentScreenList(
     modifier: Modifier = Modifier,
 ) {
     val background = if (settingSkinIsMiuix()) LocalAppSkinTokens.current.surface else MaterialTheme.colorScheme.background
-    val isEmpty = viewModel.allData.isEmpty()
+    val rows = viewModel.allData
+    val isEmpty = rows.isEmpty()
+    // 保留各段首次出现的顺序和段内排序，分页追加时沿用评论 ID。
+    val groups = remember(sentenceMode, rows, sentenceQuotes, viewModel, rootContent) {
+        if (sentenceMode) {
+            rows
+                .groupBy { row ->
+                    val target = viewModel.createCommentItem(row, rootContent).clickTarget?.article as? SegmentCommentHolder
+                    val quote = target?.segmentContent ?: row.resourceId?.let(sentenceQuotes::get)
+                    quote?.trim()?.takeIf { it.isNotEmpty() }?.let { "quote:$it" }
+                        ?: target?.segmentId?.let { "segment:$it" }
+                        ?: "comment:${row.id}"
+                }.values
+                .toList()
+        } else {
+            emptyList()
+        }
+    }
+    val orderedRows = remember(groups, rows) { if (groups.isEmpty()) rows else groups.flatten() }
+    val quoteOwners = remember(groups) { groups.mapTo(hashSetOf()) { it.first().id } }
     val emptyRoot = activeCommentItem == null && isEmpty
     AppPullToRefreshBox(
         registerKeyboardRefresh = false,
@@ -183,12 +203,13 @@ internal fun CommentScreenList(
                         }
 
                         items(
-                            items = viewModel.allData,
+                            items = orderedRows,
                             key = { it.id },
                         ) { dto ->
                             val commentItem = viewModel.createCommentItem(dto, article = rootContent)
                             CommentScreenRow(
                                 commentItem = commentItem,
+                                showQuote = !sentenceMode || dto.id in quoteOwners,
                                 readOnly = readOnly,
                                 showChildPreview = activeCommentItem == null,
                                 voicePreviewPlayer = voicePreviewPlayer,

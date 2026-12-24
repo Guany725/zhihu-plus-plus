@@ -227,6 +227,7 @@ internal fun CommentScreenRow(
     commentItem: CommentItem,
     readOnly: Boolean,
     isThreadHeader: Boolean = false,
+    showQuote: Boolean = true,
     showChildPreview: Boolean,
     voicePreviewPlayer: VoiceCommentPlayer,
     submittedVoices: Map<String, RecordedVoiceComment>,
@@ -258,6 +259,7 @@ internal fun CommentScreenRow(
                 voicePlayer = voicePreviewPlayer,
                 localVoice = data.voiceInfo?.voiceId?.let(submittedVoices::get),
                 quotedSentence = if (
+                    !showQuote ||
                     row !== commentItem ||
                     viewModel.article is SegmentCommentHolder ||
                     (viewModel.article as? CommentHolder)?.article is SegmentCommentHolder
@@ -323,7 +325,7 @@ internal fun CommentScreenRow(
                     }
                 }
                 if (total > 2) {
-                    val repliesLabel = CommentsStrings.viewChildCommentCount(total)
+                    val repliesLabel = CommentsStrings.expandRemainingReplies(total - preview.size)
                     AppButton(
                         onClick = { onChildCommentClick(commentItem, commentItem) },
                         modifier = Modifier

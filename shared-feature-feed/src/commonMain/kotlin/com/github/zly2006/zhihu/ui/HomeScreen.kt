@@ -52,6 +52,7 @@ import com.github.zly2006.zhihu.data.RecommendationMode
 import com.github.zly2006.zhihu.i18n.DomainStrings
 import com.github.zly2006.zhihu.i18n.FeedStrings
 import com.github.zly2006.zhihu.navigation.LocalNavigator
+import com.github.zly2006.zhihu.navigation.Notification
 import com.github.zly2006.zhihu.navigation.Search
 import com.github.zly2006.zhihu.navigation.requestLoginNavigation
 import com.github.zly2006.zhihu.notification.OnlineHomeNotification
@@ -154,7 +155,6 @@ internal class HomeScreenState : ViewModel() {
 fun HomeScreen(
     scrollToTopTrigger: Int,
     innerPadding: PaddingValues,
-    accountSheet: @Composable (visible: Boolean, onDismiss: () -> Unit, unreadCount: Int, showUnreadBadge: Boolean) -> Unit,
     showTopActions: Boolean = true,
     isActive: Boolean = true,
     onUnreadCountChange: (Int) -> Unit = {},
@@ -192,7 +192,6 @@ fun HomeScreen(
         getBoolean(AUTO_REFRESH_HOME_ON_STARTUP_PREFERENCE_KEY, true)
     }
     val showUnreadBadge = notificationSettings.getUnreadBadgeEnabled()
-    var showAccountBottomSheet by remember { mutableStateOf(false) }
 
     val missingRequiredCookie = account.login && !account.hasRequiredCookie
     val modeKey by rememberObservedSetting(settings, "recommendationMode") {
@@ -400,7 +399,6 @@ fun HomeScreen(
     val pageTurnTarget = rememberPageTurnTarget(
         listState = listState,
         enabled = isActive &&
-            !showAccountBottomSheet &&
             feedAuthorBlockRequest == null &&
             !showBlockByKeywordsDialog &&
             !missingRequiredCookie,
@@ -421,20 +419,18 @@ fun HomeScreen(
         HomeScreenFeedContent(
             pageBackground = pageBackground,
             showTopActions = showTopActions,
-            avatarUrl = account.avatarUrl,
             unreadCount = unreadCount,
             showUnreadBadge = showUnreadBadge,
             onSearchClick = { navigator.onNavigate(Search(query = "")) },
-            onAccountClick = { showAccountBottomSheet = true },
-            accountSheet = {
-                accountSheet(showAccountBottomSheet, { showAccountBottomSheet = false }, unreadCount, showUnreadBadge)
+            onNotificationsClick = {
+                if (account.login) navigator.onNavigate(Notification) else requestLoginNavigation()
             },
             viewModel = viewModel,
             paginationEnvironment = paginationEnvironment,
             listState = listState,
             pageTurnTarget = pageTurnTarget,
             bottomPadding = bottomPadding,
-            registerKeyboardRefresh = isActive && !showAccountBottomSheet && !missingRequiredCookie,
+            registerKeyboardRefresh = isActive && !missingRequiredCookie,
             transactions = transactions,
             transactionsExpanded = { homeState.transactionsExpanded },
             onTransactionsClick = { homeState.transactionsExpanded = !homeState.transactionsExpanded },
