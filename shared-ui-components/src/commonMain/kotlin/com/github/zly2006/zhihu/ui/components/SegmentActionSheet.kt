@@ -73,7 +73,7 @@ fun SegmentActionSheetContent(state: SegmentActionSheetState, sheetState: AppBot
                 text = WidgetsStrings.highlightedPassage,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.layoutId("title"),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
             )
             if (showTopDivider) {
                 HorizontalDivider(
@@ -83,14 +83,15 @@ fun SegmentActionSheetContent(state: SegmentActionSheetState, sheetState: AppBot
                 )
             }
             Text(
-                text = "“${highlight.displayText}”",
+                text = highlight.displayText,
                 modifier = Modifier
                     .layoutId("text")
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.055f), MaterialTheme.shapes.medium)
                     .padding(12.dp)
                     .verticalScroll(textScrollState),
-                style = MaterialTheme.typography.bodyLarge,
-                lineHeight = 24.sp,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 22.sp,
             )
             if (showBottomDivider) {
                 HorizontalDivider(

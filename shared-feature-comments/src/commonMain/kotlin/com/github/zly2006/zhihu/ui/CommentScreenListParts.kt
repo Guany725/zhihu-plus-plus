@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.zly2006.zhihu.data.CommentSortOrder
 import com.github.zly2006.zhihu.i18n.CommentsStrings
+import com.github.zly2006.zhihu.navigation.CommentHolder
 import com.github.zly2006.zhihu.navigation.SegmentCommentHolder
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.theme.AppSkinTokens
@@ -256,7 +257,11 @@ internal fun CommentScreenRow(
                 readOnly = readOnly,
                 voicePlayer = voicePreviewPlayer,
                 localVoice = data.voiceInfo?.voiceId?.let(submittedVoices::get),
-                quotedSentence = if (row !== commentItem) {
+                quotedSentence = if (
+                    row !== commentItem ||
+                    viewModel.article is SegmentCommentHolder ||
+                    (viewModel.article as? CommentHolder)?.article is SegmentCommentHolder
+                ) {
                     null
                 } else {
                     (row.clickTarget?.article as? SegmentCommentHolder)?.segmentContent

@@ -36,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -655,6 +656,20 @@ internal fun CommentScreen(
                 if (rootHeader != null) {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         Box(Modifier.heightIn(max = maxHeight / 2)) { rootHeader() }
+                    }
+                }
+                if (rootHeader == null && rootContent is SegmentCommentHolder && rootContent.segmentContent.isNotBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.055f),
+                    ) {
+                        Text(
+                            text = rootContent.segmentContent,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.heightIn(max = 104.dp).verticalScroll(rememberScrollState()).padding(12.dp),
+                        )
                     }
                 }
                 CommentScreenHeader(
