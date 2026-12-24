@@ -20,15 +20,20 @@ package com.github.zly2006.zhihu.ui
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,8 +48,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.data.decodeFeedNavDestinationOrNull
@@ -118,14 +126,11 @@ internal fun CommentScreenList(
                     quote?.trim()?.takeIf { it.isNotEmpty() }?.let { "quote:$it" }
                         ?: target?.segmentId?.let { "segment:$it" }
                         ?: "comment:${row.id}"
-                }.values
-                .toList()
+                }
         } else {
-            emptyList()
+            mapOf("normal" to rows)
         }
     }
-    val orderedRows = remember(groups, rows) { if (groups.isEmpty()) rows else groups.flatten() }
-    val quoteOwners = remember(groups) { groups.mapTo(hashSetOf()) { it.first().id } }
     val emptyRoot = activeCommentItem == null && isEmpty
     AppPullToRefreshBox(
         registerKeyboardRefresh = false,
@@ -202,38 +207,47 @@ internal fun CommentScreenList(
                             }
                         }
 
-                        items(
-                            items = orderedRows,
-                            key = { it.id },
-                        ) { dto ->
-                            val commentItem = viewModel.createCommentItem(dto, article = rootContent)
-                            CommentScreenRow(
-                                commentItem = commentItem,
-                                showQuote = !sentenceMode || dto.id in quoteOwners,
-                                readOnly = readOnly,
-                                showChildPreview = activeCommentItem == null,
-                                voicePreviewPlayer = voicePreviewPlayer,
-                                submittedVoices = submittedVoices,
-                                sentenceQuotes = sentenceQuotes,
-                                viewModel = viewModel,
-                                paginationEnvironment = paginationEnvironment,
-                                actionChipColor = actionChipColor,
-                                actionChipIconColor = actionChipIconColor,
-                                onDeleteComment = onDeleteComment,
-                                onQuickReply = onQuickReply,
-                                onChildCommentClick = onCommentClick,
-                                modifier = Modifier
-                                    .animateItem(
-                                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                        fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                        placementSpec = spring(
-                                            stiffness = Spring.StiffnessMediumLow,
-                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                        groups.forEach { (groupKey, comments) ->
+                            if (sentenceMode) {
+                                stickyHeader(key = "passage:${comments.first().id}") {
+                                    SentenceGroupHeader(
+                                        quote = groupKey.takeIf { it.startsWith("quote:") }?.removePrefix("quote:"),
+                                        background = background,
+                                    )
+                                }
+                            }
+                            items(
+                                items = comments,
+                                key = { it.id },
+                            ) { dto ->
+                                val commentItem = viewModel.createCommentItem(dto, article = rootContent)
+                                CommentScreenRow(
+                                    commentItem = commentItem,
+                                    showQuote = !sentenceMode,
+                                    readOnly = readOnly,
+                                    showChildPreview = activeCommentItem == null,
+                                    voicePreviewPlayer = voicePreviewPlayer,
+                                    submittedVoices = submittedVoices,
+                                    sentenceQuotes = sentenceQuotes,
+                                    viewModel = viewModel,
+                                    paginationEnvironment = paginationEnvironment,
+                                    actionChipColor = actionChipColor,
+                                    actionChipIconColor = actionChipIconColor,
+                                    onDeleteComment = onDeleteComment,
+                                    onQuickReply = onQuickReply,
+                                    onChildCommentClick = onCommentClick,
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                            fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                            placementSpec = spring(
+                                                stiffness = Spring.StiffnessMediumLow,
+                                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            ),
                                         ),
-                                    ),
-                            )
+                                )
+                            }
                         }
-
                         if (errorMessage != null) {
                             item(key = "comment_load_error") {
                                 CommentListLoadError(errorMessage, onRetry)
@@ -376,6 +390,43 @@ internal fun CommentScreenForwardList(
                         showComments = true
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SentenceGroupHeader(quote: String?, background: Color) {
+    val accent = MaterialTheme.colorScheme.primary
+    var expanded by remember(quote) { mutableStateOf(false) }
+    var truncated by remember(quote) { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().background(background).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(accent.copy(alpha = 0.075f))
+                .then(if (expanded || truncated) Modifier.clickable { expanded = !expanded } else Modifier)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = if (quote == null) CommentsStrings.passageMissing else CommentsStrings.passageLabel,
+                color = accent,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (quote != null) {
+                Text(
+                    text = quote,
+                    modifier = Modifier.padding(top = 4.dp).then(
+                        if (expanded) Modifier.heightIn(max = 128.dp).verticalScroll(rememberScrollState()) else Modifier,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { if (!expanded) truncated = it.hasVisualOverflow },
+                )
             }
         }
     }

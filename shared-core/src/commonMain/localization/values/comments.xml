@@ -40,6 +40,8 @@
         <item quantity="one">Show %1$d more reply</item>
         <item quantity="other">Show %1$d more replies</item>
     </plurals>
+    <string name="passage_label">Passage</string>
+    <string name="passage_missing">Passage unavailable</string>
     <string name="sentence_comments">Passage comments</string>
     <string name="stop_recording_first">Stop recording first</string>
     <string name="close_editor">Close editor</string>

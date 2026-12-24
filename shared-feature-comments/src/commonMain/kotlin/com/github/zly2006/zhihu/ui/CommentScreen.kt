@@ -260,7 +260,7 @@ internal fun CommentScreen(
         if (!forwardMode && !restoredListPositionApplied && !viewModel.isLoading && viewModel.allData.isNotEmpty()) {
             // 数据到达后恢复位置，避免按旧评论 ID 锚回。
             activeListState.requestScrollToItem(
-                restoredListPosition.first.coerceAtMost(viewModel.allData.size),
+                if (sentenceMode) restoredListPosition.first else restoredListPosition.first.coerceAtMost(viewModel.allData.size),
                 restoredListPosition.second,
             )
             restoredListPositionApplied = true
