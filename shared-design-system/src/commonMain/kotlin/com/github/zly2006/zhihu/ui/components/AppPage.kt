@@ -271,7 +271,9 @@ fun AppEmptyState(
                         color = if (settingSkinIsMiuix()) {
                             LocalAppSkinTokens.current.surfaceVariant
                         } else {
-                            MaterialTheme.colorScheme.secondaryContainer
+                            MaterialTheme.colorScheme.primary
+                                .copy(alpha = 0.08f)
+                                .compositeOver(MaterialTheme.colorScheme.surface)
                         },
                         shape = if (settingSkinIsMiuix()) {
                             RoundedCornerShape(AppDimens.EmptyStateIconCornerMiuix)
@@ -287,7 +289,7 @@ fun AppEmptyState(
                     tint = if (settingSkinIsMiuix()) {
                         LocalAppSkinTokens.current.onSurfaceVariantActions
                     } else {
-                        MaterialTheme.colorScheme.onSecondaryContainer
+                        MaterialTheme.colorScheme.primary
                     },
                 )
             }

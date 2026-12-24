@@ -114,8 +114,12 @@ fun appGroupedPageBackground(): Color = if (settingSkinIsMiuix()) LocalAppSkinTo
 @Composable
 fun appGroupedCardColor(): Color = if (!settingSkinIsMiuix() && LocalAppTheme.current.isDarkTheme && LocalAppTheme.current.snapshot.amoledTheme) {
     MaterialTheme.colorScheme.surfaceContainerHighest
-} else {
+} else if (settingSkinIsMiuix()) {
     ListItemDefaults.segmentedColors().containerColor
+} else {
+    MaterialTheme.colorScheme.primary
+        .copy(alpha = 0.04f)
+        .compositeOver(MaterialTheme.colorScheme.surface)
 }
 
 /** 顶栏和同级普通动作共用各皮肤的前景色，不用于禁用或强调状态。 */

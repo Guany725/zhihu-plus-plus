@@ -31,8 +31,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +44,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +86,7 @@ import com.github.zly2006.zhihu.viewmodel.CommentItem
 import com.github.zly2006.zhihu.viewmodel.PaginationEnvironment
 import com.github.zly2006.zhihu.viewmodel.comment.BaseCommentViewModel
 import com.github.zly2006.zhihu.viewmodel.comment.RootCommentViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun CommentScreenHeader(
@@ -299,8 +303,12 @@ internal fun CommentScreenRow(
         val parent = commentItem.item
         val total = maxOf(parent.childCommentCount, parent.childComments.size)
         if (showChildPreview && onChildCommentClick != null && total > 0) {
-            val preview = parent.childComments.take(2)
-            if (preview.size < minOf(total, 2)) {
+            val scope = rememberCoroutineScope()
+            var expanded by rememberSaveable(parent.id, viewModel.pageGeneration) { mutableStateOf(false) }
+            var loading by remember(parent.id) { mutableStateOf(false) }
+            var failed by remember(parent.id) { mutableStateOf(false) }
+            val preview = if (expanded) parent.childComments else parent.childComments.take(2)
+            if (preview.size < minOf(total, 2) && !expanded) {
                 LaunchedEffect(viewModel, parent) {
                     viewModel.fillChildPreview(paginationEnvironment, parent)
                 }
@@ -324,21 +332,45 @@ internal fun CommentScreenRow(
                         }
                     }
                 }
-                if (total > 2) {
-                    val repliesLabel = CommentsStrings.expandRemainingReplies(total - preview.size)
+                val more = preview.size < total && !viewModel.repliesEnded(parent.id)
+                if (total > 2 && (more || parent.childComments.size > 2 || failed)) {
+                    val collapse = expanded && !more
+                    val repliesLabel = when {
+                        loading -> "…"
+                        failed -> CommentsStrings.retry
+                        collapse -> CommentsStrings.collapse
+                        else -> CommentsStrings.expandRemainingReplies(total - preview.size)
+                    }
                     AppButton(
-                        onClick = { onChildCommentClick(commentItem, commentItem) },
+                        enabled = !loading,
+                        onClick = {
+                            when {
+                                collapse -> expanded = false
+                                !expanded && parent.childComments.size > 2 -> expanded = true
+                                !loading -> {
+                                    loading = true
+                                    scope.launch {
+                                        try {
+                                            failed = !viewModel.loadInlineReplies(paginationEnvironment, parent)
+                                            if (!failed) expanded = true
+                                        } finally {
+                                            loading = false
+                                        }
+                                    }
+                                }
+                            }
+                        },
                         modifier = Modifier
                             .heightIn(min = AppDimens.TouchTarget)
                             .testTag("comment_child_button_${commentItem.item.id}")
                             .semantics { contentDescription = repliesLabel },
                         shape = RoundedCornerShape(50),
-                        containerColor = Color.Transparent,
+                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.055f),
                         contentColor = MaterialTheme.colorScheme.primary,
                         contentPadding = PaddingValues(horizontal = AppDimens.Space12, vertical = AppDimens.Space4),
                     ) {
                         AppIcon(
-                            Icons.AutoMirrored.Outlined.Comment,
+                            if (collapse) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                             tint = actionChipIconColor,

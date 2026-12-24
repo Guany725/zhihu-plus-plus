@@ -38,6 +38,7 @@ import com.github.zly2006.zhihu.viewmodel.JsonPaginationViewModel
 import com.github.zly2006.zhihu.viewmodel.PaginationEnvironment
 import com.github.zly2006.zhihu.viewmodel.ZhihuApiEnvironment
 import com.github.zly2006.zhihu.viewmodel.confirmedSend
+import com.github.zly2006.zhihu.viewmodel.decodePaging
 import com.github.zly2006.zhihu.viewmodel.sendFailureText
 import com.github.zly2006.zhihu.viewmodel.setCommentLiked
 import io.ktor.client.HttpClient
@@ -103,7 +104,10 @@ abstract class BaseCommentViewModel(
         }
         val commit = super.prepareResponse(environment, emptyList(), rawData)
         return {
-            if (isRefreshPending) commentsMap.clear()
+            if (isRefreshPending) {
+                commentsMap.clear()
+                replyCursors.clear()
+            }
             commit()
             val ids = allData.mapTo(hashSetOf()) { it.id }
             mutableData.addAll(filtered.filter { ids.add(it.id) })
@@ -137,6 +141,50 @@ abstract class BaseCommentViewModel(
         commentsMap[parent.id] = item
         children.forEach { commentsMap[it.id] = createCommentItem(it, item.clickTarget?.article ?: article) }
         mutableData[index] = updated
+    }
+
+    private val replyCursors = mutableMapOf<String, String>()
+
+    fun repliesEnded(id: String): Boolean = replyCursors[id] == ""
+
+    suspend fun loadInlineReplies(environment: PaginationEnvironment, parent: DataHolder.Comment): Boolean {
+        val owner = environment.accountClient
+        val generation = pageGeneration
+        if (!owner.isCurrent || parent.id.toLongOrNull() == null) return false
+        val initial = "https://www.zhihu.com/api/v4/comment_v5/comment/${parent.id}/child_comment"
+        var url = replyCursors[parent.id] ?: initial
+        val seen = mutableSetOf<String>()
+        try {
+            while (url.isNotBlank() && seen.add(url)) {
+                val json = fetchPageJson(environment, url) ?: return false
+                val raw = json["data"] as? JsonArray ?: return false
+                val page = filterBlockedComments(environment, decodePage(environment, raw))
+                val paging = (json["paging"] as? JsonObject)?.decodePaging()
+                val next = paging?.next?.takeUnless { paging.isEnd || it in seen }.orEmpty()
+                currentCoroutineContext().ensureActive()
+                if (generation != pageGeneration || !owner.isCurrent || environment.accountClient !== owner) return false
+                val index = allData.indexOfFirst { it === parent }
+                if (index < 0) return false
+                val children = (parent.childComments + page).distinctBy { it.id }
+                if (children.size > parent.childComments.size) {
+                    val updated = parent.copy(childComments = children)
+                    val item = createCommentItem(updated, article)
+                    commentsMap[parent.id] = item
+                    children.forEach { commentsMap[it.id] = createCommentItem(it, item.clickTarget?.article ?: article) }
+                    mutableData[index] = updated
+                    replyCursors[parent.id] = next
+                    return true
+                }
+                replyCursors[parent.id] = next
+                url = next
+                if (seen.size >= 3 && url.isNotEmpty()) return false
+            }
+            return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return false
+        }
     }
 
     private suspend fun filterBlockedComments(
