@@ -153,7 +153,7 @@ fun NotificationTimelineScreen(
                 scrollState = titleBarScrollState,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
                 ),
             )
         },

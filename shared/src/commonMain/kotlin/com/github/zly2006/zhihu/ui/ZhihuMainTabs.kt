@@ -122,9 +122,6 @@ internal fun MainTabsPager(
                         showTopActions = showHomeTopActions,
                         isActive = active,
                         onUnreadCountChange = { sharedUnreadCount = it },
-                        accountSheet = { visible, dismiss, unreadCount, showBadge ->
-                            AccountSettingSheet(visible, dismiss, unreadCount, showBadge)
-                        },
                     )
                 }
 

@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -195,7 +194,7 @@ internal fun FeedCardContent(
                             lineHeight = 14.sp * fontSizePercent / 100 * lineHeightPercent / 100,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 4,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
@@ -207,12 +206,9 @@ internal fun FeedCardContent(
                         model = thumbnail,
                         contentDescription = WidgetsStrings.thumbnail,
                         modifier = Modifier
-                            .padding(top = AppDimens.Space8)
-                            .sizeIn(
-                                maxHeight = AppDimens.FeedCardThumbnailMaxHeight,
-                                maxWidth = AppDimens.FeedCardThumbnailMaxWidth,
-                            ).clip(RoundedCornerShape(AppDimens.SmallCornerRadius)),
-                        contentScale = ContentScale.FillHeight,
+                            .size(80.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Crop,
                     )
                 }
             }

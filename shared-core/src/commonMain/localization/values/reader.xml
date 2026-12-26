@@ -51,7 +51,7 @@
     <string name="theme_system">Automatic</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="account_settings">Account and settings</string>
+    <string name="account_settings">Me</string>
     <string name="account_settings_description">Manage accounts, content, and appearance</string>
     <string name="collections">Collections</string>
     <string name="subscriptions">Following</string>

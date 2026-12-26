@@ -37,7 +37,7 @@
     <string name="more_color_options">More color options</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>
-    <string name="palette_description">Sets the relationship between accent and neutral colors</string>
+    <string name="palette_description">Neutral softens colors, Tonal Spot balances them, and Vibrant adds intensity</string>
     <string name="palette_supported_spec">This palette only supports the %1$s specification</string>
     <string name="expressive_color_spec">The 2025 specification offers stronger tonal contrast and expressive color relationships</string>
     <string name="custom_background_color">Custom background color</string>

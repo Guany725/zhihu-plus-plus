@@ -22,38 +22,50 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.zly2006.zhihu.data.CommentSortOrder
 import com.github.zly2006.zhihu.i18n.CommentsStrings
+import com.github.zly2006.zhihu.navigation.CommentHolder
 import com.github.zly2006.zhihu.navigation.SegmentCommentHolder
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.theme.AppSkinTokens
@@ -66,7 +78,6 @@ import com.github.zly2006.zhihu.ui.components.AppSelectionDropdownMenu
 import com.github.zly2006.zhihu.ui.components.AppSelectionOption
 import com.github.zly2006.zhihu.ui.components.AppTabRow
 import com.github.zly2006.zhihu.ui.components.AppTextButton
-import com.github.zly2006.zhihu.ui.components.FeedItemSurface
 import com.github.zly2006.zhihu.ui.components.RecordedVoiceComment
 import com.github.zly2006.zhihu.ui.components.VoiceCommentPlayer
 import com.github.zly2006.zhihu.ui.components.appPageActionColor
@@ -75,6 +86,7 @@ import com.github.zly2006.zhihu.viewmodel.CommentItem
 import com.github.zly2006.zhihu.viewmodel.PaginationEnvironment
 import com.github.zly2006.zhihu.viewmodel.comment.BaseCommentViewModel
 import com.github.zly2006.zhihu.viewmodel.comment.RootCommentViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun CommentScreenHeader(
@@ -219,6 +231,7 @@ internal fun CommentScreenRow(
     commentItem: CommentItem,
     readOnly: Boolean,
     isThreadHeader: Boolean = false,
+    showQuote: Boolean = true,
     showChildPreview: Boolean,
     voicePreviewPlayer: VoiceCommentPlayer,
     submittedVoices: Map<String, RecordedVoiceComment>,
@@ -249,11 +262,20 @@ internal fun CommentScreenRow(
                 readOnly = readOnly,
                 voicePlayer = voicePreviewPlayer,
                 localVoice = data.voiceInfo?.voiceId?.let(submittedVoices::get),
-                quotedSentence = (row.clickTarget?.article as? SegmentCommentHolder)?.segmentContent
-                    ?: data.resourceId
-                        ?.takeIf {
-                            data.resourceType == "segment" && (viewModel !is RootCommentViewModel || !viewModel.isUsingSegmentFallback)
-                        }?.let(sentenceQuotes::get),
+                quotedSentence = if (
+                    !showQuote ||
+                    row !== commentItem ||
+                    viewModel.article is SegmentCommentHolder ||
+                    (viewModel.article as? CommentHolder)?.article is SegmentCommentHolder
+                ) {
+                    null
+                } else {
+                    (row.clickTarget?.article as? SegmentCommentHolder)?.segmentContent
+                        ?: data.resourceId
+                            ?.takeIf {
+                                data.resourceType == "segment" && (viewModel !is RootCommentViewModel || !viewModel.isUsingSegmentFallback)
+                            }?.let(sentenceQuotes::get)
+                },
                 isLiked = liked,
                 likeCount = likeCount,
                 isLikeLoading = viewModel.isLikePending(data.id),
@@ -274,51 +296,98 @@ internal fun CommentScreenRow(
         }
     }
 
-    FeedItemSurface(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Spacer(Modifier.height(14.dp))
         SwipeableComment(commentItem)
 
-        if (showChildPreview && onChildCommentClick != null && commentItem.item.childCommentCount > 0) {
+        val parent = commentItem.item
+        val total = maxOf(parent.childCommentCount, parent.childComments.size)
+        if (showChildPreview && onChildCommentClick != null && total > 0) {
+            val scope = rememberCoroutineScope()
+            var expanded by rememberSaveable(parent.id, viewModel.pageGeneration) { mutableStateOf(false) }
+            var loading by remember(parent.id) { mutableStateOf(false) }
+            var failed by remember(parent.id) { mutableStateOf(false) }
+            val preview = if (expanded) parent.childComments else parent.childComments.take(2)
+            if (preview.size < minOf(total, 2) && !expanded) {
+                LaunchedEffect(viewModel, parent) {
+                    viewModel.fillChildPreview(paginationEnvironment, parent)
+                }
+            }
+            val threadLine = MaterialTheme.colorScheme.primary
+                .copy(alpha = 0.16f)
+                .compositeOver(actionChipColor)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 40.dp, top = 8.dp),
+                    .padding(start = 44.dp, bottom = 12.dp)
+                    .drawBehind {
+                        val x = if (layoutDirection == LayoutDirection.Ltr) 1.dp.toPx() else size.width - 1.dp.toPx()
+                        drawLine(threadLine, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+                    }.padding(start = 10.dp),
             ) {
-                if (commentItem.item.childComments.isNotEmpty()) {
-                    commentItem.item.childComments.forEach { childComment ->
+                if (preview.isNotEmpty()) {
+                    preview.forEach { childComment ->
                         key(childComment.id) {
                             SwipeableComment(viewModel.createCommentItem(childComment, commentItem.clickTarget?.article ?: viewModel.article))
                         }
                     }
                 }
-                val repliesLabel = CommentsStrings.viewChildCommentCount(commentItem.item.childCommentCount)
-                AppButton(
-                    onClick = { onChildCommentClick(commentItem, commentItem) },
-                    modifier = Modifier
-                        .heightIn(min = AppDimens.TouchTarget)
-                        .testTag("comment_child_button_${commentItem.item.id}")
-                        .semantics { contentDescription = repliesLabel },
-                    shape = RoundedCornerShape(50),
-                    containerColor = actionChipColor,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    contentPadding = PaddingValues(horizontal = AppDimens.Space12, vertical = AppDimens.Space4),
-                ) {
-                    AppIcon(
-                        Icons.AutoMirrored.Outlined.Comment,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = actionChipIconColor,
-                    )
-                    Text(
-                        repliesLabel,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(vertical = 1.dp, horizontal = 4.dp),
-                    )
+                val more = preview.size < total && !viewModel.repliesEnded(parent.id)
+                if (total > 2 && (more || parent.childComments.size > 2 || failed)) {
+                    val collapse = expanded && !more
+                    val repliesLabel = when {
+                        loading -> "…"
+                        failed -> CommentsStrings.retry
+                        collapse -> CommentsStrings.collapse
+                        else -> CommentsStrings.expandRemainingReplies(total - preview.size)
+                    }
+                    AppButton(
+                        enabled = !loading,
+                        onClick = {
+                            when {
+                                collapse -> expanded = false
+                                !expanded && parent.childComments.size > 2 -> expanded = true
+                                !loading -> {
+                                    loading = true
+                                    scope.launch {
+                                        try {
+                                            failed = !viewModel.loadInlineReplies(paginationEnvironment, parent)
+                                            if (!failed) expanded = true
+                                        } finally {
+                                            loading = false
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .heightIn(min = AppDimens.TouchTarget)
+                            .testTag("comment_child_button_${commentItem.item.id}")
+                            .semantics { contentDescription = repliesLabel },
+                        shape = RoundedCornerShape(50),
+                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.055f),
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        contentPadding = PaddingValues(horizontal = AppDimens.Space12, vertical = AppDimens.Space4),
+                    ) {
+                        AppIcon(
+                            if (collapse) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = actionChipIconColor,
+                        )
+                        Text(
+                            repliesLabel,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(vertical = 1.dp, horizontal = 4.dp),
+                        )
+                    }
                 }
             }
         }
+        HorizontalDivider(Modifier.padding(start = 44.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

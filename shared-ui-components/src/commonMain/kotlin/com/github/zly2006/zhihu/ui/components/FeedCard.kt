@@ -17,12 +17,14 @@
 
 package com.github.zly2006.zhihu.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +55,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import coil3.compose.LocalPlatformContext
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
@@ -259,7 +262,7 @@ fun FeedItemSurface(
     } else {
         horizontalPadding
     }
-    val outline = if (cards) CardDefaults.shape else RectangleShape
+    val outline = if (cards) RoundedCornerShape(18.dp) else RectangleShape
     val clickModifier = if ((onClick != null || onLongClick != null) && (!cards || !isMiuix)) {
         Modifier.clip(outline).combinedClickable(
             interactionSource = null,
@@ -319,7 +322,10 @@ fun FeedItemSurface(
         return
     }
 
-    val containerColor = containerTint.compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+    val cardBase = MaterialTheme.colorScheme.primary
+        .copy(alpha = 0.035f)
+        .compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+    val containerColor = containerTint.compositeOver(cardBase)
     val colors = CardDefaults.cardColors(containerColor = containerColor)
     val elevation = CardDefaults.cardElevation(defaultElevation = AppDimens.ElevationNone)
     val cardModifier = modifier.fillMaxWidth().padding(horizontal = resolvedHorizontalPadding, vertical = AppDimens.FeedCardVerticalSpacingM3e)
@@ -337,5 +343,12 @@ fun FeedItemSurface(
             }
         }
     }
-    Card(modifier = cardModifier.then(clickModifier), colors = colors, elevation = elevation, content = cardBody)
+    Card(
+        modifier = cardModifier.then(clickModifier),
+        shape = outline,
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+        colors = colors,
+        elevation = elevation,
+        content = cardBody,
+    )
 }

@@ -20,15 +20,20 @@ package com.github.zly2006.zhihu.ui
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,8 +48,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.data.decodeFeedNavDestinationOrNull
@@ -52,6 +60,7 @@ import com.github.zly2006.zhihu.data.encodeStoredNavDestination
 import com.github.zly2006.zhihu.i18n.CommentsStrings
 import com.github.zly2006.zhihu.navigation.CommentHolder
 import com.github.zly2006.zhihu.navigation.NavDestination
+import com.github.zly2006.zhihu.navigation.SegmentCommentHolder
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
@@ -105,7 +114,23 @@ internal fun CommentScreenList(
     modifier: Modifier = Modifier,
 ) {
     val background = if (settingSkinIsMiuix()) LocalAppSkinTokens.current.surface else MaterialTheme.colorScheme.background
-    val isEmpty = viewModel.allData.isEmpty()
+    val rows = viewModel.allData
+    val isEmpty = rows.isEmpty()
+    // 保留各段首次出现的顺序和段内排序，分页追加时沿用评论 ID。
+    val groups = remember(sentenceMode, rows, sentenceQuotes, viewModel, rootContent) {
+        if (sentenceMode) {
+            rows
+                .groupBy { row ->
+                    val target = viewModel.createCommentItem(row, rootContent).clickTarget?.article as? SegmentCommentHolder
+                    val quote = target?.segmentContent ?: row.resourceId?.let(sentenceQuotes::get)
+                    quote?.trim()?.takeIf { it.isNotEmpty() }?.let { "quote:$it" }
+                        ?: target?.segmentId?.let { "segment:$it" }
+                        ?: "comment:${row.id}"
+                }
+        } else {
+            mapOf("normal" to rows)
+        }
+    }
     val emptyRoot = activeCommentItem == null && isEmpty
     AppPullToRefreshBox(
         registerKeyboardRefresh = false,
@@ -182,37 +207,47 @@ internal fun CommentScreenList(
                             }
                         }
 
-                        items(
-                            items = viewModel.allData,
-                            key = { it.id },
-                        ) { dto ->
-                            val commentItem = viewModel.createCommentItem(dto, article = rootContent)
-                            CommentScreenRow(
-                                commentItem = commentItem,
-                                readOnly = readOnly,
-                                showChildPreview = activeCommentItem == null,
-                                voicePreviewPlayer = voicePreviewPlayer,
-                                submittedVoices = submittedVoices,
-                                sentenceQuotes = sentenceQuotes,
-                                viewModel = viewModel,
-                                paginationEnvironment = paginationEnvironment,
-                                actionChipColor = actionChipColor,
-                                actionChipIconColor = actionChipIconColor,
-                                onDeleteComment = onDeleteComment,
-                                onQuickReply = onQuickReply,
-                                onChildCommentClick = onCommentClick,
-                                modifier = Modifier
-                                    .animateItem(
-                                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                        fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                        placementSpec = spring(
-                                            stiffness = Spring.StiffnessMediumLow,
-                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                        groups.forEach { (groupKey, comments) ->
+                            if (sentenceMode) {
+                                stickyHeader(key = "passage:${comments.first().id}") {
+                                    SentenceGroupHeader(
+                                        quote = groupKey.takeIf { it.startsWith("quote:") }?.removePrefix("quote:"),
+                                        background = background,
+                                    )
+                                }
+                            }
+                            items(
+                                items = comments,
+                                key = { it.id },
+                            ) { dto ->
+                                val commentItem = viewModel.createCommentItem(dto, article = rootContent)
+                                CommentScreenRow(
+                                    commentItem = commentItem,
+                                    showQuote = !sentenceMode,
+                                    readOnly = readOnly,
+                                    showChildPreview = activeCommentItem == null,
+                                    voicePreviewPlayer = voicePreviewPlayer,
+                                    submittedVoices = submittedVoices,
+                                    sentenceQuotes = sentenceQuotes,
+                                    viewModel = viewModel,
+                                    paginationEnvironment = paginationEnvironment,
+                                    actionChipColor = actionChipColor,
+                                    actionChipIconColor = actionChipIconColor,
+                                    onDeleteComment = onDeleteComment,
+                                    onQuickReply = onQuickReply,
+                                    onChildCommentClick = onCommentClick,
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                            fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                            placementSpec = spring(
+                                                stiffness = Spring.StiffnessMediumLow,
+                                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            ),
                                         ),
-                                    ),
-                            )
+                                )
+                            }
                         }
-
                         if (errorMessage != null) {
                             item(key = "comment_load_error") {
                                 CommentListLoadError(errorMessage, onRetry)
@@ -355,6 +390,43 @@ internal fun CommentScreenForwardList(
                         showComments = true
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SentenceGroupHeader(quote: String?, background: Color) {
+    val accent = MaterialTheme.colorScheme.primary
+    var expanded by remember(quote) { mutableStateOf(false) }
+    var truncated by remember(quote) { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().background(background).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(accent.copy(alpha = 0.075f))
+                .then(if (expanded || truncated) Modifier.clickable { expanded = !expanded } else Modifier)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = if (quote == null) CommentsStrings.passageMissing else CommentsStrings.passageLabel,
+                color = accent,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (quote != null) {
+                Text(
+                    text = quote,
+                    modifier = Modifier.padding(top = 4.dp).then(
+                        if (expanded) Modifier.heightIn(max = 128.dp).verticalScroll(rememberScrollState()) else Modifier,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { if (!expanded) truncated = it.hasVisualOverflow },
+                )
             }
         }
     }

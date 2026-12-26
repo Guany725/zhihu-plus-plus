@@ -103,7 +103,7 @@ internal fun ContentActionDock(
     val tokens = LocalAppSkinTokens.current
     val settings = rememberSettingsStore()
     val floating by rememberObservedSetting(settings, FLOATING_BOTTOM_BAR_PREFERENCE_KEY) {
-        getBoolean(FLOATING_BOTTOM_BAR_PREFERENCE_KEY, false)
+        getBoolean(FLOATING_BOTTOM_BAR_PREFERENCE_KEY, true)
     }
     val miuix = settingSkinIsMiuix()
     val actionColor = if (miuix) tokens.onSurface else tokens.onSurfaceVariantSummary

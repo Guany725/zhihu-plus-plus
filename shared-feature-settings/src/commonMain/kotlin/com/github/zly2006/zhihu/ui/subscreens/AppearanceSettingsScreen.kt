@@ -131,7 +131,7 @@ fun AppearanceSettingsScreen(
     val currentThemeStyle = LocalAppTheme.current.style
     val currentMiuixStyle = LocalAppTheme.current.snapshot.miuixStyle
     val isMiuixSkin = currentThemeStyle == ThemeStyle.MIUIX
-    var appBlurEnabled by rememberSetting(settings, APP_BLUR_PREFERENCE_KEY, false)
+    var appBlurEnabled by rememberSetting(settings, APP_BLUR_PREFERENCE_KEY, true)
 
     /** 固定入页高亮目标，避免切换动态取色时在两行间跳动。 */
     val highlightedKey = remember(requestedKey) {
@@ -139,7 +139,7 @@ fun AppearanceSettingsScreen(
             !isMiuixSkin && requestedKey == MIUIX_STYLE_PREFERENCE_KEY -> THEME_STYLE_PREFERENCE_KEY
             isMiuixSkin && (requestedKey == APPEARANCE_SETTINGS_CUSTOM_COLOR_KEY || requestedKey in MORE_COLOR_OPTION_KEYS || requestedKey == "dynamicColor") -> THEME_STYLE_PREFERENCE_KEY
             useDynamicColor && requestedKey == APPEARANCE_SETTINGS_CUSTOM_COLOR_KEY -> "dynamicColor"
-            requestedKey == FLOATING_BOTTOM_BAR_STYLE_PREFERENCE_KEY && !settings.getBoolean(FLOATING_BOTTOM_BAR_PREFERENCE_KEY, false) -> FLOATING_BOTTOM_BAR_PREFERENCE_KEY
+            requestedKey == FLOATING_BOTTOM_BAR_STYLE_PREFERENCE_KEY && !settings.getBoolean(FLOATING_BOTTOM_BAR_PREFERENCE_KEY, true) -> FLOATING_BOTTOM_BAR_PREFERENCE_KEY
             else -> requestedKey
         }
     }
@@ -342,7 +342,16 @@ fun AppearanceSettingsScreen(
 
         if (!isMiuixSkin) {
             SettingItemGroup {
-                val moreColorTitles = listOf(SettingsStrings.paletteStyle, SettingsStrings.colorSpecification, SettingsStrings.backgroundColor, SettingsStrings.browserThemeColor)
+                val paletteStyles = ThemePaletteStyle.entries
+                SettingItemSelect(
+                    title = { Text(SettingsStrings.paletteStyle) },
+                    description = { Text(SettingsStrings.paletteDescription) },
+                    options = paletteStyles.map { it.displayName },
+                    selectedIndex = paletteStyles.indexOf(LocalAppTheme.current.snapshot.paletteStyle),
+                    onSelect = { index -> settings.putString(THEME_PALETTE_STYLE_PREFERENCE_KEY, paletteStyles[index].name) },
+                    settingKey = THEME_PALETTE_STYLE_PREFERENCE_KEY,
+                )
+                val moreColorTitles = listOf(SettingsStrings.colorSpecification, SettingsStrings.backgroundColor, SettingsStrings.browserThemeColor)
                 SettingItem(
                     title = { Text(SettingsStrings.moreColorOptions) },
                     description = if (moreColorsExpanded) {
@@ -363,17 +372,6 @@ fun AppearanceSettingsScreen(
                         .semantics { stateDescription = if (moreColorsExpanded) SettingsStrings.expanded else SettingsStrings.collapsed },
                 )
 
-                val paletteStyles = ThemePaletteStyle.entries
-                AnimatedVisibility(visible = moreColorsExpanded) {
-                    SettingItemSelect(
-                        title = { Text(SettingsStrings.paletteStyle) },
-                        description = { Text(SettingsStrings.paletteDescription) },
-                        options = paletteStyles.map { it.displayName },
-                        selectedIndex = paletteStyles.indexOf(LocalAppTheme.current.snapshot.paletteStyle),
-                        onSelect = { index -> settings.putString(THEME_PALETTE_STYLE_PREFERENCE_KEY, paletteStyles[index].name) },
-                        settingKey = THEME_PALETTE_STYLE_PREFERENCE_KEY,
-                    )
-                }
                 val currentPalette = LocalAppTheme.current.snapshot.paletteStyle
                 val colorSpecs = currentPalette.supportedColorSpecs
                 AnimatedVisibility(visible = moreColorsExpanded) {
@@ -449,7 +447,7 @@ fun AppearanceSettingsScreen(
                 settingKey = APP_BLUR_PREFERENCE_KEY,
             )
 
-            var floatingBottomBar by rememberSetting(settings, FLOATING_BOTTOM_BAR_PREFERENCE_KEY, false)
+            var floatingBottomBar by rememberSetting(settings, FLOATING_BOTTOM_BAR_PREFERENCE_KEY, true)
             SettingItemWithSwitch(
                 title = { Text(SettingsStrings.floatingBottomBar) },
                 description = { Text(if (sharedNavigationAvailable) SettingsStrings.floatingBottomBarDescription else PlatformStrings.sharedNavigationOnly) },
@@ -459,7 +457,7 @@ fun AppearanceSettingsScreen(
                 settingKey = FLOATING_BOTTOM_BAR_PREFERENCE_KEY,
             )
 
-            var floatingStyle by rememberSetting(settings, FLOATING_BOTTOM_BAR_STYLE_PREFERENCE_KEY, "default")
+            var floatingStyle by rememberSetting(settings, FLOATING_BOTTOM_BAR_STYLE_PREFERENCE_KEY, "apple")
             SettingItemSelect(
                 title = { Text(SettingsStrings.floatingBottomBarStyle) },
                 options = listOf(SettingsStrings.defaultOption, "Apple"),

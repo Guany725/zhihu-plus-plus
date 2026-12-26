@@ -25,23 +25,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import coil3.compose.SubcomposeAsyncImage
 import com.github.zly2006.zhihu.i18n.FeedStrings
+import com.github.zly2006.zhihu.i18n.NotificationsStrings
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppBadge
 import com.github.zly2006.zhihu.ui.components.AppDimens
@@ -53,13 +49,12 @@ import com.github.zly2006.zhihu.ui.components.appGlassContainerColor
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 
 @Composable
-private fun HomeAccountAvatarAction(
-    avatarUrl: String?,
+private fun HomeNotificationAction(
     unreadCount: Int,
     showUnreadBadge: Boolean,
     onClick: () -> Unit,
 ) {
-    val accountLabel = FeedStrings.account
+    val accountLabel = NotificationsStrings.messages
     AppIconButton(
         onClick = onClick,
         modifier = Modifier
@@ -71,25 +66,7 @@ private fun HomeAccountAvatarAction(
             modifier = Modifier.size(AppDimens.AvatarSizeCompact),
             contentAlignment = Alignment.Center,
         ) {
-            /** Coil 错误槽会传递头像的最小尺寸，回退图标仍保持标准尺寸。 */
-            val fallbackIcon: @Composable () -> Unit = {
-                AppIcon(
-                    Icons.Outlined.Person,
-                    contentDescription = null,
-                    modifier = Modifier.wrapContentSize().size(AppDimens.IconSizeMedium),
-                )
-            }
-            if (avatarUrl.isNullOrBlank()) {
-                fallbackIcon()
-            } else {
-                SubcomposeAsyncImage(
-                    model = avatarUrl,
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize().clip(CircleShape),
-                    error = { fallbackIcon() },
-                    contentScale = ContentScale.Crop,
-                )
-            }
+            AppIcon(Icons.Outlined.Notifications, contentDescription = null, modifier = Modifier.size(AppDimens.IconSizeMedium))
             if (showUnreadBadge && unreadCount > 0) {
                 AppBadge(modifier = Modifier.align(Alignment.TopEnd).testTag(HOME_ACCOUNT_BADGE_TAG))
             }
@@ -99,11 +76,10 @@ private fun HomeAccountAvatarAction(
 
 @Composable
 internal fun HomeScreenTopBar(
-    avatarUrl: String?,
     unreadCount: Int,
     showUnreadBadge: Boolean,
     onSearchClick: () -> Unit,
-    onAccountClick: () -> Unit,
+    onNotificationsClick: () -> Unit,
     pageBackground: Color,
 ) {
     Row(
@@ -134,11 +110,10 @@ internal fun HomeScreenTopBar(
             onClick = onSearchClick,
             modifier = Modifier.weight(1f).testTag(HOME_SEARCH_BUTTON_TAG),
         )
-        HomeAccountAvatarAction(
-            avatarUrl = avatarUrl,
+        HomeNotificationAction(
             unreadCount = unreadCount,
             showUnreadBadge = showUnreadBadge,
-            onClick = onAccountClick,
+            onClick = onNotificationsClick,
         )
     }
 }

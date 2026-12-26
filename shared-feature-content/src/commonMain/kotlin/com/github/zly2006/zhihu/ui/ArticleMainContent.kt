@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -107,6 +108,7 @@ import com.github.zly2006.zhihu.viewmodel.ArticleAnswerSwitchData
 import com.github.zly2006.zhihu.viewmodel.ArticleViewModel
 import com.github.zly2006.zhihu.viewmodel.PageEnvironment
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -428,11 +430,12 @@ private fun ArticleMainTopBar(
             onBack = navigator.onNavigateBack,
             backTag = ARTICLE_BACK_BUTTON_TAG,
             multilineTitle = true,
+            compactTitle = true,
             onTitleClick = onOpenQuestion,
             onTitleDoubleClick = onTitleDoubleClick,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = if (settingSkinIsMiuix()) skin.surface else MaterialTheme.colorScheme.background,
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                scrolledContainerColor = MaterialTheme.colorScheme.background,
             ),
             actions = {
                 AppIconButton(
@@ -480,12 +483,10 @@ private fun ArticleMainBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .onSizeChanged { bottomBarState.heightPx = it.height.toFloat() }
-                    .graphicsLayer {
-                        translationY = bottomBarState.offset.value
-                        alpha = if (bottomBarState.heightPx > 0f) {
-                            1f - (bottomBarState.offset.value / bottomBarState.heightPx)
-                        } else {
-                            1f
+                    .layout { measurable, constraints ->
+                        val bar = measurable.measure(constraints)
+                        layout(bar.width, bar.height) {
+                            bar.place(0, bottomBarState.offset.value.roundToInt())
                         }
                     },
             ) {

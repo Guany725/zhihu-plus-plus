@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account">账号</string>
+    <string name="account">我的</string>
     <string name="active_filters">筛选 · %1$d</string>
     <string name="activity_read">动态已读</string>
     <string name="activity_unavailable">动态暂时不可用，推荐内容仍可浏览</string>

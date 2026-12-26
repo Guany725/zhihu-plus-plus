@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account">Account</string>
+    <string name="account">Me</string>
     <string name="active_filters">Filters · %1$d</string>
     <string name="activity_read">Activity read</string>
     <string name="activity_unavailable">Activity is unavailable. You can still browse recommendations.</string>

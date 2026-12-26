@@ -158,7 +158,6 @@ private fun appearanceSummary(): String {
 internal fun AccountSettingHeader() {
     AppPageHeader(
         title = ReaderStrings.accountSettings,
-        subtitle = ReaderStrings.accountSettingsDescription,
         modifier = Modifier.testTag(ACCOUNT_SETTINGS_SCROLL_TAG + ":header"),
     )
 }

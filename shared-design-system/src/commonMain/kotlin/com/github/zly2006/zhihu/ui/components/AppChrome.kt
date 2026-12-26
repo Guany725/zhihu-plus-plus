@@ -108,21 +108,18 @@ fun AppScaffold(
 
 /** 分组页底色；纯黑模式与 [appGroupedCardColor] 保持明度层级。 */
 @Composable
-fun appGroupedPageBackground(): Color {
-    val dark = LocalAppTheme.current.isDarkTheme
-    return when {
-        settingSkinIsMiuix() -> LocalAppSkinTokens.current.surface
-        dark && LocalAppTheme.current.snapshot.amoledTheme -> MaterialTheme.colorScheme.background
-        else -> MaterialTheme.colorScheme.surfaceContainer
-    }
-}
+fun appGroupedPageBackground(): Color = if (settingSkinIsMiuix()) LocalAppSkinTokens.current.surface else MaterialTheme.colorScheme.background
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun appGroupedCardColor(): Color = if (!settingSkinIsMiuix() && LocalAppTheme.current.isDarkTheme && LocalAppTheme.current.snapshot.amoledTheme) {
     MaterialTheme.colorScheme.surfaceContainerHighest
-} else {
+} else if (settingSkinIsMiuix()) {
     ListItemDefaults.segmentedColors().containerColor
+} else {
+    MaterialTheme.colorScheme.primary
+        .copy(alpha = 0.04f)
+        .compositeOver(MaterialTheme.colorScheme.surface)
 }
 
 /** 顶栏和同级普通动作共用各皮肤的前景色，不用于禁用或强调状态。 */

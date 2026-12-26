@@ -37,7 +37,7 @@
     <string name="more_color_options">更多颜色选项</string>
     <string name="expanded">已展开</string>
     <string name="collapsed">已收起</string>
-    <string name="palette_description">决定强调色与中性色之间的关系</string>
+    <string name="palette_description">中性降低色彩饱和度，均衡保留柔和色彩，鲜明增强对比</string>
     <string name="palette_supported_spec">当前调色风格仅支持 %1$s 规范</string>
     <string name="expressive_color_spec">2025 规范提供更强的明暗层次和 Expressive 色彩关系</string>
     <string name="custom_background_color">自定义背景颜色</string>

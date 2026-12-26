@@ -18,6 +18,7 @@
 package com.github.zly2006.zhihu.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -54,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
@@ -118,8 +120,10 @@ internal fun AccountProfileCard(
                 .fillMaxWidth()
                 .contentClickable(onClick = onOpenProfile)
                 .padding(
-                    horizontal = AppDimens.SettingRowHorizontalPadding,
-                    vertical = AppDimens.Space12,
+                    start = AppDimens.SettingRowHorizontalPadding,
+                    end = AppDimens.SettingRowHorizontalPadding,
+                    top = 20.dp,
+                    bottom = 20.dp,
                 ),
             horizontalArrangement = Arrangement.spacedBy(AppDimens.Space12),
             verticalArrangement = Arrangement.spacedBy(AppDimens.Space8),
@@ -130,7 +134,9 @@ internal fun AccountProfileCard(
                 contentDescription = ReaderStrings.avatar,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(AppDimens.ProfileHeroAvatarHeight)
+                    .size(AppDimens.ProfileHeroAvatarHeight + 8.dp)
+                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                    .padding(3.dp)
                     .background(
                         if (miuix) {
                             LocalAppSkinTokens.current.secondaryContainer
@@ -324,8 +330,12 @@ internal fun AccountQuickAccessRow(
                                 AppIcon(
                                     imageVector = action.icon,
                                     contentDescription = null,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(AppDimens.IconSizeMedium).testTag("${action.testTag}:icon"),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.045f), CircleShape)
+                                        .padding(8.dp)
+                                        .testTag("${action.testTag}:icon"),
                                 )
                             }
                             Spacer(Modifier.height(AppDimens.Space6))

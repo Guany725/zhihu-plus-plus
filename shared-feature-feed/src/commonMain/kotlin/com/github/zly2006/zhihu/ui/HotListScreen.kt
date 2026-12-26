@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -174,11 +177,21 @@ private fun HotListPosition(rank: Int?, heat: String) {
     ) {
         if (rank != null) {
             val description = FeedStrings.trendingRank(rank)
+            val accent = when (rank) {
+                1 -> Color(0xFFE05252)
+                2 -> Color(0xFFD98228)
+                3 -> Color(0xFFB59636)
+                else -> skin.onSurfaceVariantActions
+            }
             Text(
                 text = "#$rank",
                 style = skin.title3.copy(fontWeight = FontWeight.Bold),
                 color = skin.onSurface,
-                modifier = Modifier.testTag("hot_list_rank").clearAndSetSemantics { contentDescription = description },
+                modifier = Modifier
+                    .background(accent.copy(alpha = 0.16f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
+                    .testTag("hot_list_rank")
+                    .clearAndSetSemantics { contentDescription = description },
             )
         }
         if (heat.isNotBlank()) {

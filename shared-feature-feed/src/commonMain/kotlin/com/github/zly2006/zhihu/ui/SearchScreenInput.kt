@@ -176,7 +176,7 @@ internal fun SearchQueryRow(
         AppIcon(
             Icons.Default.Search,
             contentDescription = null,
-            tint = LocalAppSkinTokens.current.onSurfaceVariantActions,
+            tint = LocalAppSkinTokens.current.primary,
             modifier = Modifier.size(AppDimens.IconSizeCompact),
         )
     },

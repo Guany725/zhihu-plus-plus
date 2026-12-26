@@ -185,7 +185,7 @@ internal fun ZhihuMainTabsSurface(
     val playerPadding = LocalReadingPlayerOverlayPadding.current
     val settings = rememberSettingsStore()
     val floatingStyle by rememberObservedSetting(settings, FLOATING_BOTTOM_BAR_STYLE_PREFERENCE_KEY) {
-        getString(FLOATING_BOTTOM_BAR_STYLE_PREFERENCE_KEY, "default")
+        getString(FLOATING_BOTTOM_BAR_STYLE_PREFERENCE_KEY, "apple")
     }
     AppScaffold(
         modifier = Modifier.fillMaxSize().testTag("main_tabs_surface").nestedScroll(tabs.state.bottomBarScrollConnection),

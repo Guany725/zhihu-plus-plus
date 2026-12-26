@@ -33,6 +33,11 @@
     <plurals name="view_child_comment_count">
         <item quantity="other">查看 %1$d 条子评论</item>
     </plurals>
+    <plurals name="expand_remaining_replies">
+        <item quantity="other">展开剩余 %1$d 条回复</item>
+    </plurals>
+    <string name="passage_label">原文</string>
+    <string name="passage_missing">原文暂不可用</string>
     <string name="sentence_comments">句子评论</string>
     <string name="stop_recording_first">请先停止录音</string>
     <string name="close_editor">关闭编辑面板</string>

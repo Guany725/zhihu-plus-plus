@@ -23,6 +23,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -76,6 +78,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 
 /** Miuix 0.9.4 子项固定为 Tab 且无逐项 tag/enabled，需容器定位与回调禁用门控。 */
@@ -267,7 +271,9 @@ fun AppEmptyState(
                         color = if (settingSkinIsMiuix()) {
                             LocalAppSkinTokens.current.surfaceVariant
                         } else {
-                            MaterialTheme.colorScheme.secondaryContainer
+                            MaterialTheme.colorScheme.primary
+                                .copy(alpha = 0.08f)
+                                .compositeOver(MaterialTheme.colorScheme.surface)
                         },
                         shape = if (settingSkinIsMiuix()) {
                             RoundedCornerShape(AppDimens.EmptyStateIconCornerMiuix)
@@ -283,7 +289,7 @@ fun AppEmptyState(
                     tint = if (settingSkinIsMiuix()) {
                         LocalAppSkinTokens.current.onSurfaceVariantActions
                     } else {
-                        MaterialTheme.colorScheme.onSecondaryContainer
+                        MaterialTheme.colorScheme.primary
                     },
                 )
             }
@@ -405,10 +411,13 @@ fun AppSearchBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(AppDimens.SearchBarHeightM3e)
-            // clip 在 clickable 前，避免方形水波纹。
-            .clip(RoundedCornerShape(AppDimens.SheetCornerRadius))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .height(48.dp)
+            .clip(RoundedCornerShape(50))
+            .background(
+                MaterialTheme.colorScheme.primary
+                    .copy(alpha = 0.055f)
+                    .compositeOver(MaterialTheme.colorScheme.surface),
+            ).border(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(50))
             .clickable(role = Role.Button, onClickLabel = hint, onClick = onClick)
             .padding(
                 start = AppDimens.SearchBarStartPadding,
@@ -423,14 +432,16 @@ fun AppSearchBar(
         AppIcon(
             imageVector = Icons.Default.Search,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.primary,
         )
         Spacer(Modifier.width(AppDimens.SearchBarIconSpacing))
         Text(
             text = hint,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         trailing?.invoke()
     }

@@ -17,6 +17,7 @@
 
 package com.github.zly2006.zhihu.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,8 +71,9 @@ fun SegmentActionSheetContent(state: SegmentActionSheetState, sheetState: AppBot
         content = {
             Text(
                 text = WidgetsStrings.highlightedPassage,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.layoutId("title"),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
             )
             if (showTopDivider) {
                 HorizontalDivider(
@@ -81,12 +83,15 @@ fun SegmentActionSheetContent(state: SegmentActionSheetState, sheetState: AppBot
                 )
             }
             Text(
-                text = "“${highlight.displayText}”",
+                text = highlight.displayText,
                 modifier = Modifier
                     .layoutId("text")
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.055f), MaterialTheme.shapes.medium)
+                    .padding(12.dp)
                     .verticalScroll(textScrollState),
-                style = MaterialTheme.typography.bodyLarge,
-                lineHeight = 24.sp,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 22.sp,
             )
             if (showBottomDivider) {
                 HorizontalDivider(
@@ -112,7 +117,7 @@ fun SegmentActionSheetContent(state: SegmentActionSheetState, sheetState: AppBot
                     AppIcon(
                         imageVector = if (highlight.meta.isLike) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
                         contentDescription = if (highlight.meta.isLike) WidgetsStrings.unlike else WidgetsStrings.like,
-                        tint = if (highlight.meta.isLike) actionColors.contentColor else actionColor,
+                        tint = if (highlight.meta.isLike) MaterialTheme.colorScheme.primary else actionColor,
                     )
                     Text(
                         text = highlight.meta.likeCount.toString(),
@@ -128,7 +133,7 @@ fun SegmentActionSheetContent(state: SegmentActionSheetState, sheetState: AppBot
                     AppIcon(
                         imageVector = Icons.AutoMirrored.Outlined.Comment,
                         contentDescription = WidgetsStrings.comment,
-                        tint = actionColor,
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                     Text(
                         text = highlight.meta.commentCount.toString(),

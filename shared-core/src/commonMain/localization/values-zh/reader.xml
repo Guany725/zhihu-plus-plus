@@ -51,7 +51,7 @@
     <string name="theme_system">自动</string>
     <string name="theme_light">亮色</string>
     <string name="theme_dark">暗色</string>
-    <string name="account_settings">账号与设置</string>
+    <string name="account_settings">我的</string>
     <string name="account_settings_description">管理账号、内容与界面</string>
     <string name="collections">收藏夹</string>
     <string name="subscriptions">关注订阅</string>

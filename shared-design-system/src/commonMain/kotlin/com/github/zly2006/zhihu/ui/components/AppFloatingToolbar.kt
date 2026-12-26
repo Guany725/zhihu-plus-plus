@@ -41,11 +41,9 @@ fun AppFloatingToolbar(
     val colors = FloatingToolbarDefaults.standardFloatingToolbarColors()
     HorizontalFloatingToolbar(
         expanded = expanded,
-        modifier = modifier.appFloatingGlassSurface(
+        modifier = modifier.appAppleGlassSurface(
             shape = FloatingToolbarDefaults.ContainerShape,
-            fallbackContainer = colors.toolbarContainerColor,
-            tint = colors.toolbarContainerColor.copy(alpha = AppDimens.GlassContainerAlpha),
-            borderColor = colors.toolbarContentColor.copy(alpha = 0.12f),
+            containerColor = colors.toolbarContainerColor,
             isDark = LocalAppTheme.current.isDarkTheme,
         ),
         colors = colors.copy(toolbarContainerColor = appGlassContainerColor(colors.toolbarContainerColor)),
